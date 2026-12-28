@@ -5,8 +5,8 @@ package com.michaelgrundvig.frc.world.physical;
  * same numbers come out on every computer: a generated file that differed by a rounding on a
  * teammate's laptop would read as an edit made outside the build.
  *
- * @param x along the frame's x: forward on the robot, toward the red alliance wall on the field
- * @param y along its y: left on the robot, to the blue drivers' left on the field
+ * @param x along the frame's x: forward on the robot, toward the blue alliance wall on the field
+ * @param y along its y: left on the robot, to the red drivers' left on the field
  * @param z along its z: up
  */
 public record Vector3(double x, double y, double z) {

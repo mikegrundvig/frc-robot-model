@@ -1,7 +1,5 @@
 package com.michaelgrundvig.frc.world.field;
 
-import static com.michaelgrundvig.frc.world.field.TestFields.LENGTH;
-import static com.michaelgrundvig.frc.world.field.TestFields.WIDTH;
 import static com.michaelgrundvig.frc.world.field.TestFields.assertPose;
 import static com.michaelgrundvig.frc.world.field.TestFields.pose;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,10 +20,10 @@ import org.wpilib.math.geometry.Translation3d;
 class SymmetryTest {
   @ParameterizedTest
   @CsvSource({
-    "ROTATED,  1, 2,  30, 15, 6, 210",
-    "MIRRORED, 1, 2,  30, 15, 2, 150",
-    "ROTATED,  8, 4,   0,  8, 4, 180",
-    "MIRRORED, 8, 4,   0,  8, 4, 180"
+    "ROTATED,  7, 2,  30, -7, -2, 210",
+    "MIRRORED, 7, 2,  30, -7,  2, 150",
+    "ROTATED,  0, 0,   0,  0,  0, 180",
+    "MIRRORED, 0, 0,   0,  0,  0, 180"
   })
   void aPoseIsTurnedHalfATurnOrReflectedAcrossTheCenterLine(
       Symmetry symmetry,
@@ -35,7 +33,7 @@ class SymmetryTest {
       double imageX,
       double imageY,
       double imageDegrees) {
-    assertPose(symmetry.apply(pose(x, y, degrees), LENGTH, WIDTH), imageX, imageY, imageDegrees);
+    assertPose(symmetry.apply(pose(x, y, degrees)), imageX, imageY, imageDegrees);
   }
 
   @ParameterizedTest
@@ -43,7 +41,7 @@ class SymmetryTest {
   void applyingItTwiceGivesBackThePose(Symmetry symmetry) {
     for (Pose2d pose :
         new Pose2d[] {pose(1, 2, 30), pose(8, 4, 0), pose(15.5, 0.25, -135), pose(3, 7, 90)}) {
-      Pose2d twice = symmetry.apply(symmetry.apply(pose, LENGTH, WIDTH), LENGTH, WIDTH);
+      Pose2d twice = symmetry.apply(symmetry.apply(pose));
 
       assertPose(twice, pose.getX(), pose.getY(), pose.getRotation().getDegrees());
     }
@@ -57,8 +55,8 @@ class SymmetryTest {
     Translation2d target = new Translation2d(5, 6);
     Rotation2d aim = target.minus(robot).getAngle().orElseThrow();
 
-    Translation2d robotImage = symmetry.apply(robot, LENGTH, WIDTH);
-    Translation2d targetImage = symmetry.apply(target, LENGTH, WIDTH);
+    Translation2d robotImage = symmetry.apply(robot);
+    Translation2d targetImage = symmetry.apply(target);
     Rotation2d aimImage = symmetry.apply(aim);
 
     Rotation2d toTargetImage = targetImage.minus(robotImage).getAngle().orElseThrow();
@@ -74,10 +72,10 @@ class SymmetryTest {
   void aPoseIn3dTurnsItsAxesWithTheField(Symmetry symmetry) {
     Pose3d pose = new Pose3d(3, 2, 1.2, new Rotation3d(0.3, -0.4, 2.1));
 
-    Pose3d image = symmetry.apply(pose, LENGTH, WIDTH);
-    Pose3d twice = symmetry.apply(image, LENGTH, WIDTH);
+    Pose3d image = symmetry.apply(pose);
+    Pose3d twice = symmetry.apply(image);
 
-    Translation2d expected = symmetry.apply(pose.getTranslation().toTranslation2d(), LENGTH, WIDTH);
+    Translation2d expected = symmetry.apply(pose.getTranslation().toTranslation2d());
     assertThat(image.getX()).isCloseTo(expected.getX(), within(1e-12));
     assertThat(image.getY()).isCloseTo(expected.getY(), within(1e-12));
     assertThat(image.getZ()).isEqualTo(1.2);
@@ -89,8 +87,7 @@ class SymmetryTest {
             new Translation3d(1, 0, 0), new Translation3d(0, 1, 0), new Translation3d(0, 0, 1))) {
       Translation3d before = axis.rotateBy(pose.getRotation());
       Translation3d after = axis.rotateBy(image.getRotation());
-      Translation2d flat =
-          symmetry.apply(before.toTranslation2d(), 0, 0); // a direction: the field's size drops out
+      Translation2d flat = symmetry.apply(before.toTranslation2d());
       double sign = symmetry == Symmetry.MIRRORED && axis.getY() == 1 ? -1 : 1;
       assertThat(after.getX()).as("axis %s", axis).isCloseTo(sign * flat.getX(), within(1e-9));
       assertThat(after.getY()).as("axis %s", axis).isCloseTo(sign * flat.getY(), within(1e-9));
@@ -112,13 +109,12 @@ class SymmetryTest {
     Pose3d pose = new Pose3d(3, 2, 1.2, new Rotation3d(0.3, -0.4, 2.1));
     Transform3d offset = new Transform3d(0.4, -0.7, 0.25, new Rotation3d(-0.6, 1.1, 0.2));
 
-    Pose3d image = symmetry.apply(pose.transformBy(offset), LENGTH, WIDTH);
-    Pose3d placed = symmetry.apply(pose, LENGTH, WIDTH).transformBy(symmetry.inImage(offset));
+    Pose3d image = symmetry.apply(pose.transformBy(offset));
+    Pose3d placed = symmetry.apply(pose).transformBy(symmetry.inImage(offset));
 
     assertThat(placed.getTranslation().getDistance(image.getTranslation())).isLessThan(1e-12);
     double turn = placed.getRotation().relativeTo(image.getRotation()).getAngle();
     assertThat(Math.min(turn, 2 * Math.PI - turn)).isLessThan(1e-9);
-    assertThat(symmetry.apply(pose.getRotation()))
-        .isEqualTo(symmetry.apply(pose, LENGTH, WIDTH).getRotation());
+    assertThat(symmetry.apply(pose.getRotation())).isEqualTo(symmetry.apply(pose).getRotation());
   }
 }

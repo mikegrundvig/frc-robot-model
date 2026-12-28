@@ -1,6 +1,5 @@
 package com.michaelgrundvig.frc.world.game;
 
-import static com.michaelgrundvig.frc.world.game.FieldShapes.box;
 import static com.michaelgrundvig.frc.world.game.Manuals.IN;
 import static org.wpilib.units.Units.Inches;
 import static org.wpilib.units.Units.Pounds;
@@ -24,20 +23,20 @@ import java.util.Collections;
 import java.util.List;
 import org.wpilib.fields.Field;
 import org.wpilib.fields.Fields;
-import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.units.measure.Distance;
 
 /**
  * The field the robot plays on in 2026, REBUILT.
  *
- * <p>Everything here is written as if the robot were on the blue alliance, in meters in WPILib's
- * field frame (see {@code com.michaelgrundvig.frc.world.field}); the field model works out the red
- * alliance's half, turned half a turn. Places near AprilTags are derived from them, so a layout
- * measured at an event moves them for both alliances. Sizes come from the game manual's section 5,
- * and where things stand from WPILib's 2026 tag layout. The two exceptions say so where they're
- * used: the tower's uprights and the depot, which no tag marks, are placed from maple-sim's arena.
+ * <p>Everything here is written as if the robot were on the blue alliance, in meters. The numbers
+ * are measured as the manual measures them, out from the blue alliance wall and across from the
+ * guardrail on the blue drivers' right, and {@link FromBlue} puts them in WPILib's field frame (see
+ * {@code com.michaelgrundvig.frc.world.field}); the field model works out the red alliance's half,
+ * turned half a turn. Places near AprilTags are derived from them, so a layout measured at an event
+ * moves them for both alliances. Sizes come from the game manual's section 5, and where things
+ * stand from WPILib's 2026 tag layout. The two exceptions say so where they're used: the tower's
+ * uprights and the depot, which no tag marks, are placed from maple-sim's arena.
  *
  * <p>What robots run into is an element ({@link #elements}), and what they drive over is terrain
  * ({@link #surfaces}).
@@ -81,6 +80,14 @@ public final class Rebuilt {
   static final Symmetry SYMMETRY = Symmetry.ROTATED;
 
   private static final double WIDTH = LAYOUT.width;
+
+  /**
+   * Turns the numbers here, measured from the blue alliance wall, into the field frame, on the
+   * official layout. Starts and zones are written with it once. What stands on the field is written
+   * for each layout's own size, so it stays against the walls of a field a little longer or
+   * shorter.
+   */
+  private static final FromBlue FROM_BLUE = new FromBlue(LAYOUT.length, LAYOUT.width);
 
   // ---- Materials, where the manual names them. Contact numbers come later, per pair. ----
 
@@ -139,24 +146,25 @@ public final class Rebuilt {
   static final double TRENCH_BAR_DEPTH = 0.075;
 
   /** The bump on the drivers' left of their hub, between it and the trench. */
-  public static final Bump LEFT_BUMP =
-      new Bump(
-          "Left bump",
-          new Translation2d(HUB_X, WIDTH / 2 + HUB_SIZE / 2),
-          new Translation2d(HUB_X, WIDTH / 2 + HUB_SIZE / 2 + BUMP_WIDTH),
-          BUMP_HEIGHT,
-          BUMP_DEPTH,
-          HDPE);
+  public static final Bump LEFT_BUMP = bump(FROM_BLUE, "Left bump", WIDTH / 2 + HUB_SIZE / 2);
 
   /** The bump on the drivers' right of their hub. */
-  public static final Bump RIGHT_BUMP =
-      new Bump(
-          "Right bump",
-          new Translation2d(HUB_X, BUMP_EDGE),
-          new Translation2d(HUB_X, WIDTH / 2 - HUB_SIZE / 2),
-          BUMP_HEIGHT,
-          BUMP_DEPTH,
-          HDPE);
+  public static final Bump RIGHT_BUMP = bump(FROM_BLUE, "Right bump", BUMP_EDGE);
+
+  /**
+   * A bump beside the hub.
+   *
+   * @param rightEdge its edge to the drivers' right, in meters across from their guardrail
+   */
+  private static Bump bump(FromBlue from, String name, double rightEdge) {
+    return new Bump(
+        name,
+        from.at(HUB_X, rightEdge),
+        from.at(HUB_X, rightEdge + BUMP_WIDTH),
+        BUMP_HEIGHT,
+        BUMP_DEPTH,
+        HDPE);
+  }
 
   // ---- The tower, built into the alliance wall (5.8) ----
 
@@ -261,35 +269,31 @@ public final class Rebuilt {
 
   /** From the alliance wall to the starting line, wall to wall. */
   public static final Zone ALLIANCE_ZONE =
-      Zone.ours(
-          "Alliance zone",
-          Polygon2d.rectangle(Translation2d.ZERO, new Translation2d(STARTING_LINE_X, WIDTH)));
+      Zone.ours("Alliance zone", FROM_BLUE.area(0, STARTING_LINE_X, 0, WIDTH));
 
   /** Under a trench's 22.25 in bar, beside either hub. */
   public static final Zone TRENCH =
       Zone.both(
           "Trench",
-          Polygon2d.rectangle(
-              new Translation2d(HUB_X - TRENCH_DEPTH / 2, WIDTH - TRENCH_OPENING),
-              new Translation2d(HUB_X + TRENCH_DEPTH / 2, WIDTH)),
-          Polygon2d.rectangle(
-              new Translation2d(HUB_X - TRENCH_DEPTH / 2, 0),
-              new Translation2d(HUB_X + TRENCH_DEPTH / 2, TRENCH_OPENING)));
+          FROM_BLUE.area(
+              HUB_X - TRENCH_DEPTH / 2, HUB_X + TRENCH_DEPTH / 2, WIDTH - TRENCH_OPENING, WIDTH),
+          FROM_BLUE.area(HUB_X - TRENCH_DEPTH / 2, HUB_X + TRENCH_DEPTH / 2, 0, TRENCH_OPENING));
 
   /**
    * What robots drive over on blue's half: the bumps, the tower's base plate, and the depot's
    * barriers. Each vertical edge is a step a wheel climbs, not a ramp.
    */
-  static List<Surface> surfaces() {
+  static List<Surface> surfaces(FromBlue from) {
     // The depot's outside edges. Its front barrier lies across the whole width, and the two side
     // barriers run from the wall out to the front barrier's inside edge.
     double depotFront = DEPOT_DEPTH - BARRIER_WIDTH;
     double depotLeft = DEPOT_Y + DEPOT_WIDTH / 2;
     double depotRight = DEPOT_Y - DEPOT_WIDTH / 2;
     return List.of(
-        LEFT_BUMP,
-        RIGHT_BUMP,
+        bump(from, "Left bump", WIDTH / 2 + HUB_SIZE / 2),
+        bump(from, "Right bump", BUMP_EDGE),
         plate(
+            from,
             "Tower base",
             0,
             BASE_DEPTH,
@@ -298,6 +302,7 @@ public final class Rebuilt {
             BASE_HEIGHT,
             STEEL),
         plate(
+            from,
             "Depot barrier, front",
             depotFront,
             DEPOT_DEPTH,
@@ -306,6 +311,7 @@ public final class Rebuilt {
             BARRIER_HEIGHT,
             STEEL),
         plate(
+            from,
             "Depot barrier, left",
             0,
             depotFront,
@@ -314,6 +320,7 @@ public final class Rebuilt {
             BARRIER_HEIGHT,
             STEEL),
         plate(
+            from,
             "Depot barrier, right",
             0,
             depotFront,
@@ -328,15 +335,15 @@ public final class Rebuilt {
    * outpost. The bumps, the tower's base plate and the depot's barriers are driven over, so they
    * are terrain ({@link #surfaces}), not elements.
    */
-  static List<Element> elements() {
+  static List<Element> elements(FromBlue from) {
     Polygon2d hub =
-        Polygon2d.rectangle(new Pose2d(HUB_X, WIDTH / 2, Rotation2d.ZERO), HUB_SIZE, HUB_SIZE);
+        Polygon2d.rectangle(from.at(HUB_X, WIDTH / 2, Rotation2d.ZERO), HUB_SIZE, HUB_SIZE);
     return List.of(
         Element.standing("Hub", hub, HUB_HEIGHT, STRUCTURE, 18, 19, 20, 21, 24, 25, 26, 27),
-        trench("Right trench", 0, TRENCH_OPENING, BUMP_EDGE, 17, 28),
-        trench("Left trench", WIDTH, WIDTH - TRENCH_OPENING, WIDTH - BUMP_EDGE, 22, 23),
-        tower(),
-        outpost());
+        trench(from, "Right trench", 0, TRENCH_OPENING, BUMP_EDGE, 17, 28),
+        trench(from, "Left trench", WIDTH, WIDTH - TRENCH_OPENING, WIDTH - BUMP_EDGE, 22, 23),
+        tower(from),
+        outpost(from));
   }
 
   /**
@@ -348,12 +355,12 @@ public final class Rebuilt {
    * @param bump where the column meets the bump
    */
   private static Element trench(
-      String name, double guardrail, double opening, double bump, Integer... tags) {
+      FromBlue from, String name, double guardrail, double opening, double bump, Integer... tags) {
     double front = HUB_X - TRENCH_DEPTH / 2;
     double back = HUB_X + TRENCH_DEPTH / 2;
-    Block column = box(front, back, opening, bump, 0, TRENCH_HEIGHT, STRUCTURE);
+    Block column = from.box(front, back, opening, bump, 0, TRENCH_HEIGHT, STRUCTURE);
     Block crossbar =
-        box(
+        from.box(
             HUB_X - TRENCH_BAR_DEPTH / 2,
             HUB_X + TRENCH_BAR_DEPTH / 2,
             guardrail,
@@ -368,8 +375,8 @@ public final class Rebuilt {
    * The outpost, from the guardrail along the alliance wall, carrying its tags (29 and 30). Drawn
    * as its face in the wall: its openings, the chute's and the corral's, aren't cut out of it.
    */
-  private static Element outpost() {
-    Block face = box(0, WALL_FACE_X, 0, OUTPOST_WIDTH, 0, OUTPOST_HEIGHT, STRUCTURE);
+  private static Element outpost(FromBlue from) {
+    Block face = from.box(0, WALL_FACE_X, 0, OUTPOST_WIDTH, 0, OUTPOST_HEIGHT, STRUCTURE);
     return new Element("Outpost", List.of(face), List.of(29, 30));
   }
 
@@ -377,10 +384,10 @@ public final class Rebuilt {
    * The tower: its wall, carrying its tags (31 and 32); two uprights on its base, a brace from each
    * back to the wall; and three rungs across them.
    */
-  private static Element tower() {
+  private static Element tower(FromBlue from) {
     List<Block> blocks = new ArrayList<>();
     blocks.add(
-        box(
+        from.box(
             0,
             WALL_FACE_X,
             TOWER_Y - TOWER_WIDTH / 2,
@@ -395,7 +402,7 @@ public final class Rebuilt {
       double rightSide = y - UPRIGHT_THICKNESS / 2;
       double leftSide = y + UPRIGHT_THICKNESS / 2;
       blocks.add(
-          box(
+          from.box(
               uprightBack,
               uprightFront,
               rightSide,
@@ -403,12 +410,12 @@ public final class Rebuilt {
               BASE_HEIGHT,
               BASE_HEIGHT + UPRIGHT_HEIGHT,
               STEEL));
-      blocks.add(box(0, uprightBack, rightSide, leftSide, BRACE_BOTTOM, BRACE_TOP, STEEL));
+      blocks.add(from.box(0, uprightBack, rightSide, leftSide, BRACE_BOTTOM, BRACE_TOP, STEEL));
     }
     double rungLength = UPRIGHT_GAP + 2 * UPRIGHT_THICKNESS + 2 * RUNG_OVERHANG;
     for (double height : RUNG_HEIGHTS) {
       blocks.add(
-          box(
+          from.box(
               UPRIGHT_X - RUNG_DIAMETER / 2,
               UPRIGHT_X + RUNG_DIAMETER / 2,
               TOWER_Y - rungLength / 2,
@@ -424,22 +431,22 @@ public final class Rebuilt {
    * A flat plate lying on the floor, its sides along the field's axes and a vertical edge all
    * round: a platform with no ramps.
    *
-   * @param nearX its edge nearer the blue alliance wall, in meters along x
-   * @param farX its edge farther from that wall
-   * @param rightY its edge to the blue drivers' right, in meters along y
-   * @param leftY its edge to their left
+   * @param nearEdge its edge nearer the blue alliance wall, in meters out from it
+   * @param farEdge its edge farther from that wall
+   * @param rightEdge its edge to the blue drivers' right, in meters across from their guardrail
+   * @param leftEdge its edge to their left
    * @param heightMeters how thick it is
    */
   private static Platform plate(
+      FromBlue from,
       String name,
-      double nearX,
-      double farX,
-      double rightY,
-      double leftY,
+      double nearEdge,
+      double farEdge,
+      double rightEdge,
+      double leftEdge,
       double heightMeters,
       Material material) {
-    Pose2d center = new Pose2d((nearX + farX) / 2, (rightY + leftY) / 2, Rotation2d.ZERO);
-    Polygon2d top = Polygon2d.rectangle(center, Math.abs(farX - nearX), Math.abs(leftY - rightY));
+    Polygon2d top = from.area(nearEdge, farEdge, rightEdge, leftEdge);
     List<Platform.Side> edgeAllRound = Collections.nCopies(4, Platform.Side.EDGE);
     return new Platform(name, top, heightMeters, edgeAllRound, material);
   }
@@ -465,7 +472,7 @@ public final class Rebuilt {
 
   private static Start onTheStartingLine(String name, double y) {
     return new Start(
-        name, new Pose2d(STARTING_LINE_X, y, Rotation2d.ZERO), Start.Anchor.FRONT_BUMPER);
+        name, FROM_BLUE.at(STARTING_LINE_X, y, Rotation2d.ZERO), Start.Anchor.FRONT_BUMPER);
   }
 
   /**
@@ -509,12 +516,13 @@ public final class Rebuilt {
    * tags as surveyed.
    */
   public static FieldModel field(TagLayout layout) {
+    FromBlue from = FromBlue.on(layout);
     return FieldModel.builder(layout, SYMMETRY)
         .starts(STARTS.all())
         .places(List.of(HUB, TOWER))
         .zones(List.of(ALLIANCE_ZONE, TRENCH))
-        .surfaces(surfaces())
-        .elements(elements())
+        .surfaces(surfaces(from))
+        .elements(elements(from))
         .build();
   }
 }

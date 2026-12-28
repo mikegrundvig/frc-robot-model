@@ -199,10 +199,8 @@ public final class VenueCheck {
     double x = pose.getX();
     double y = pose.getY();
     boolean inside =
-        x >= -FIELD_SIZE_METERS
-            && x <= length + FIELD_SIZE_METERS
-            && y >= -FIELD_SIZE_METERS
-            && y <= width + FIELD_SIZE_METERS;
+        Math.abs(x) <= length / 2 + FIELD_SIZE_METERS
+            && Math.abs(y) <= width / 2 + FIELD_SIZE_METERS;
     if (!inside) {
       problems.add(
           String.format(

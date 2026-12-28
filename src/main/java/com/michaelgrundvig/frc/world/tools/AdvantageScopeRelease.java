@@ -7,7 +7,7 @@ package com.michaelgrundvig.frc.world.tools;
  */
 public final class AdvantageScopeRelease {
   /** AdvantageScope's release, as its tag names it. */
-  public static final String VERSION = "v27.0.0-alpha-6";
+  public static final String VERSION = "v27.0.0-beta-2";
 
   private AdvantageScopeRelease() {}
 }

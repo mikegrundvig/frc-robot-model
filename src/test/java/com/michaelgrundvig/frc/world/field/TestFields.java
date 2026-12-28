@@ -25,9 +25,9 @@ import org.wpilib.math.geometry.Translation3d;
  * that are easy to check by hand:
  *
  * <ul>
- *   <li>2 and 3: a "hub" on blue's half, faces at x = 4 (facing blue's wall) and x = 5.
- *   <li>12 and 13: red's hub, their images: faces at x = 12 and x = 11.
- *   <li>4 on blue's wall at y = 2, and 14 on red's wall at y = 6, its image.
+ *   <li>2 and 3: a "hub" on blue's half, faces at x = 4 (facing blue's wall) and x = 3.
+ *   <li>12 and 13: red's hub, their images: faces at x = -4 and x = -3.
+ *   <li>4 on blue's wall, x = 8, at y = 2, and 14 on red's, x = -8, at y = -2, its image.
  * </ul>
  */
 final class TestFields {
@@ -41,12 +41,12 @@ final class TestFields {
 
   static List<FieldTag> tags() {
     List<FieldTag> tags = new ArrayList<>();
-    tags.add(tag(2, 4, 4, 180));
-    tags.add(tag(3, 5, 4, 0));
-    tags.add(tag(12, 12, 4, 0));
-    tags.add(tag(13, 11, 4, 180));
-    tags.add(tag(4, 0, 2, 0));
-    tags.add(tag(14, 16, 6, 180));
+    tags.add(tag(2, 4, 0, 0));
+    tags.add(tag(3, 3, 0, 180));
+    tags.add(tag(12, -4, 0, 180));
+    tags.add(tag(13, -3, 0, 0));
+    tags.add(tag(4, 8, 2, 180));
+    tags.add(tag(14, -8, -2, 0));
     return tags;
   }
 
@@ -120,15 +120,15 @@ final class TestFields {
               Platform.Side.EDGE,
               Platform.Side.ramp(0.5)));
 
-  /** A ridge from CAD, closed at its ends and underneath: a crest along y at x = 14.5. */
+  /** A ridge from CAD, closed at its ends and underneath: a crest along y at x = -6.5. */
   static MeshSurface tent() {
     TriangleMesh.Builder mesh = TriangleMesh.builder();
-    int frontLeft = mesh.corner(14, 1, 0);
-    int frontRight = mesh.corner(15, 1, 0);
-    int frontTop = mesh.corner(14.5, 1, 0.2);
-    int backLeft = mesh.corner(14, 2.5, 0);
-    int backRight = mesh.corner(15, 2.5, 0);
-    int backTop = mesh.corner(14.5, 2.5, 0.2);
+    int frontLeft = mesh.corner(-6, 3, 0);
+    int frontRight = mesh.corner(-7, 3, 0);
+    int frontTop = mesh.corner(-6.5, 3, 0.2);
+    int backLeft = mesh.corner(-6, 1.5, 0);
+    int backRight = mesh.corner(-7, 1.5, 0);
+    int backTop = mesh.corner(-6.5, 1.5, 0.2);
     TriangleMesh tent =
         mesh.quad(frontLeft, frontTop, backTop, backLeft)
             .quad(frontTop, frontRight, backRight, backTop)
@@ -139,7 +139,7 @@ final class TestFields {
     return new MeshSurface(
         "Tent",
         tent,
-        List.of(new Crossing("Tent crest", xy(14.5, 1), xy(14.5, 2.5), Crossing.Kind.CREST)));
+        List.of(new Crossing("Tent crest", xy(-6.5, 3), xy(-6.5, 1.5), Crossing.Kind.CREST)));
   }
 
   /** A row of a table of refusals: what was asked, and the message that refuses it. */

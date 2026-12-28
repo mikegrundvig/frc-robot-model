@@ -24,8 +24,6 @@ import org.wpilib.math.geometry.Translation2d;
  * it; and its crossings are where it says.
  */
 class SurfaceTest {
-  private static final double LENGTH = 16;
-  private static final double WIDTH = 8;
 
   /** How closely the triangles must give the heights: a millimeter, as simulation.md asks. */
   private static final double MESH_METERS = 0.001;
@@ -54,8 +52,7 @@ class SurfaceTest {
     for (Surface surface : written) {
       all.add(Arguments.of(surface.name(), surface));
       for (Symmetry symmetry : Symmetry.values()) {
-        all.add(
-            Arguments.of(surface.name() + ", " + symmetry, symmetry.apply(surface, LENGTH, WIDTH)));
+        all.add(Arguments.of(surface.name() + ", " + symmetry, symmetry.apply(surface)));
       }
     }
     return all.stream();
@@ -222,15 +219,15 @@ class SurfaceTest {
   @MethodSource("surfaces")
   void itsImagesHaveItsShape(String name, Surface surface) {
     for (Symmetry symmetry : Symmetry.values()) {
-      Surface image = symmetry.apply(surface, LENGTH, WIDTH);
-      Surface back = symmetry.apply(image, LENGTH, WIDTH);
+      Surface image = symmetry.apply(surface);
+      Surface back = symmetry.apply(image);
       assertThat(image.name()).isEqualTo(surface.name());
       assertThat(image.footprint().area()).isCloseTo(surface.footprint().area(), within(1e-9));
       assertThat(image.steepestSlopeRadians())
           .isCloseTo(surface.steepestSlopeRadians(), within(1e-9));
       assertThat(image.crossings()).hasSameSizeAs(surface.crossings());
       for (Translation2d point : around(surface)) {
-        Translation2d there = symmetry.apply(point, LENGTH, WIDTH);
+        Translation2d there = symmetry.apply(point);
         assertThat(image.heightAt(there)).isCloseTo(surface.heightAt(point), within(1e-9));
         assertThat(back.heightAt(point)).isCloseTo(surface.heightAt(point), within(1e-9));
       }

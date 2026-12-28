@@ -57,7 +57,8 @@ class ReefscapeTest {
 
     assertThat(blue.getDistance(reefCenter(Alliance.BLUE))).isLessThan(0.001);
     assertThat(red.getDistance(reefCenter(Alliance.RED))).isLessThan(0.001);
-    assertThat(field.tag(18).orElseThrow().getX()).isCloseTo(12 * 12 * IN, within(0.001));
+    assertThat(outFromBlue(field.tag(18).orElseThrow().toPose2d()))
+        .isCloseTo(12 * 12 * IN, within(0.001));
   }
 
   /** The reef zone is the reef's own hexagon grown to 7 ft 9½ in across, around each alliance's. */
@@ -90,9 +91,9 @@ class ReefscapeTest {
     for (Start start : field.starts()) {
       Pose2d blue = start.on(field, Alliance.BLUE, BUMPERS);
 
-      assertThat(blue.getX() + halfLength)
+      assertThat(outFromBlue(blue) + halfLength)
           .isCloseTo(Reefscape.STARTING_LINE_X + Reefscape.TAPE_WIDTH, within(1e-9));
-      assertThat(start.on(field, Alliance.RED, BUMPERS).getRotation()).isEqualTo(Rotation2d.PI);
+      assertThat(start.on(field, Alliance.RED, BUMPERS).getRotation()).isEqualTo(Rotation2d.ZERO);
     }
   }
 
@@ -106,7 +107,13 @@ class ReefscapeTest {
 
   /** Where an alliance's reef is drawn: blue's from the manual, red's its image. */
   private Translation2d reefCenter(Alliance alliance) {
-    return field.forAlliance(alliance, new Translation2d(Reefscape.REEF_X, Reefscape.REEF_Y));
+    FromBlue from = new FromBlue(field.length(), field.width());
+    return field.forAlliance(alliance, from.at(Reefscape.REEF_X, Reefscape.REEF_Y));
+  }
+
+  /** How far out from the blue alliance wall a place is, in meters. */
+  private double outFromBlue(Pose2d pose) {
+    return field.length() / 2 - pose.getX();
   }
 
   private boolean inReefZone(Alliance alliance, Translation2d point) {

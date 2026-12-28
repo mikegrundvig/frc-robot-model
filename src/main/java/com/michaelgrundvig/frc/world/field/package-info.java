@@ -6,10 +6,11 @@
  * <p>Frames, written down once:
  *
  * <ul>
- *   <li><b>Field:</b> WPILib's. The origin is on the floor at the blue alliance wall, in the corner
- *       on the blue drivers' right; x runs toward the red alliance wall, y to the blue drivers'
- *       left, z up. Angles are counterclockwise from +x. Poses, tags, and logs are always in this
- *       frame, whichever alliance the robot is on.
+ *   <li><b>Field:</b> WPILib's, from 2027 on. The origin is on the floor at the field's center; x
+ *       runs toward the blue alliance wall, y to the red drivers' left, z up. Angles are
+ *       counterclockwise from +x. Poses, tags, and logs are always in this frame, whichever
+ *       alliance the robot is on. Until 2026 the origin was a corner by the blue wall and x ran
+ *       toward red, so a pose from then is turned half a turn and moved.
  *   <li><b>Robot:</b> the origin is the center of the frame, on the floor; x forward, y left, z up.
  *   <li><b>Alliance intent:</b> start positions, targets, and zones are written as if the robot
  *       were on the blue alliance. {@link

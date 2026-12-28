@@ -52,7 +52,7 @@ class VenueTest {
                 + list
                 + "]}"
             : "{\"tags\": [" + list + "], \"field\": {\"length\": 16, \"width\": 8}}";
-    return "{\"format\": 1, \"name\": \"Practice field, October\", \"kind\": \""
+    return "{\"format\": 2, \"name\": \"Practice field, October\", \"kind\": \""
         + kind
         + "\", \"base\": \""
         + base
@@ -94,7 +94,7 @@ class VenueTest {
   /** The test field's tags with tag 4 given twice. */
   private static List<FieldTag> fourTwice() {
     List<FieldTag> tags = new ArrayList<>(TestFields.tags());
-    tags.add(tag(4, 0, 2, 0));
+    tags.add(tag(4, 8, 2, 180));
     return tags;
   }
 
@@ -117,7 +117,7 @@ class VenueTest {
     assertThat(venue.base()).isEqualTo(BASE);
     assertThat(venue.layout().getTags()).hasSize(6);
     assertThat(venue.layout().getFieldLength()).isEqualTo(16);
-    assertThat(venue.layout().getTagPose(14).orElseThrow().getY()).isCloseTo(6, within(1e-12));
+    assertThat(venue.layout().getTagPose(14).orElseThrow().getY()).isCloseTo(-2, within(1e-12));
     assertThat(venue.method()).isEqualTo("unknown");
     assertThat(venue.wrapped()).isFalse();
     assertThat(venue.hash()).hasSize(64).matches("[0-9a-f]+");
@@ -150,11 +150,11 @@ class VenueTest {
   }
 
   private static final String HEAD =
-      "{\"format\": 1, \"name\": \"n\", \"kind\": \"practice\", \"base\": \"" + BASE + "\"";
+      "{\"format\": 2, \"name\": \"n\", \"kind\": \"practice\", \"base\": \"" + BASE + "\"";
 
   /** Tag 2, turned half a turn, has W, X and Y 0 and Z 1: with W at 2, it's √5 long. */
   private static final String STRETCHED =
-      "tag 2's quaternion isn't a rotation (length " + Math.sqrt(5) + ")";
+      "tag 2's quaternion isn't a rotation (length " + 2.0 + ")";
 
   /**
    * What makes a file no venue file at all, and every problem its tags and reasons have at once.
@@ -215,8 +215,12 @@ class VenueTest {
         argumentSet("no base", good.replace("\"base\": \"Test field\", ", ""), "base is missing"),
         argumentSet(
             "another format",
-            good.replace("\"format\": 1", "\"format\": 2"),
-            "this code reads format 1"),
+            good.replace("\"format\": 2", "\"format\": 3"),
+            "format 3.0 (this code reads format 2)"),
+        argumentSet(
+            "the format measured from the field's corner",
+            good.replace("\"format\": 2", "\"format\": 1"),
+            "format 1 measured its tags from the blue corner of the field"),
         argumentSet("a survey's old sections", file(TestFields.tags(), ", \"sigma\": {}"), "sigma"),
         argumentSet(
             "a key given twice",
@@ -294,13 +298,13 @@ class VenueTest {
             List.of("moved names tags the layout doesn't have: [78]")),
         argumentSet(
             "a shop hangs its tags where they fit, with no reasons and no partners",
-            file("shop", BASE, moved(14, -9, -3), true, ""),
+            file("shop", BASE, moved(14, 9, 3), true, ""),
             List.of()),
         argumentSet(
             "...within the field's walls",
-            file("shop", BASE, moved(4, -0.5, 0), true, ""),
+            file("shop", BASE, moved(4, 0.5, 0), true, ""),
             List.of(
-                "tag 4 sits at x -0.50 m, y 2.00 m, off the 16.00 x 8.00 m field: lay the shop out"
+                "tag 4 sits at x 8.50 m, y 2.00 m, off the 16.00 x 8.00 m field: lay the shop out"
                     + " in the field's coordinates, inside it")),
         argumentSet(
             "...and with the game's tags",
@@ -311,7 +315,7 @@ class VenueTest {
   private static List<FieldTag> withoutTagThreeButWithNinetyNine() {
     List<FieldTag> tags = new ArrayList<>(TestFields.tags());
     tags.removeIf(tag -> tag.getID() == 3);
-    tags.add(tag(99, 8, 4, 0));
+    tags.add(tag(99, 0, 0, 180));
     return tags;
   }
 
@@ -331,9 +335,9 @@ class VenueTest {
 
     assertThat(tags).extracting(Tag::id).containsExactly(2, 3, 12, 13, 4, 14);
     Tag four = tags.get(4);
-    assertThat(four.nominal().getX()).isEqualTo(0);
+    assertThat(four.nominal().getX()).isEqualTo(8);
     assertThat(four.surveyed()).isNotNull();
-    assertThat(four.pose().getX()).isCloseTo(0.02, within(1e-12));
+    assertThat(four.pose().getX()).isCloseTo(8.02, within(1e-12));
     assertThat(four.pose().getY()).isCloseTo(1.99, within(1e-12));
     TagLayout layout = surveyed.tagLayout(TestFields.tagLayout());
     assertThat(layout.name()).isEqualTo("Practice field, October");

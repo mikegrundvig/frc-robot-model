@@ -31,8 +31,6 @@ final class TagPartners {
 
   private final List<Tag> tags;
   private final Symmetry symmetry;
-  private final double fieldLength;
-  private final double fieldWidth;
 
   /** Each tag's partner, by their IDs. A tag with no partner is left out. */
   private final Map<Integer, Integer> partners;
@@ -40,14 +38,10 @@ final class TagPartners {
   /**
    * @param tags every tag of the field
    * @param symmetry how the red alliance's half relates to the blue alliance's
-   * @param fieldLength the field's length, along x, in meters
-   * @param fieldWidth the field's width, along y, in meters
    */
-  TagPartners(Collection<Tag> tags, Symmetry symmetry, double fieldLength, double fieldWidth) {
+  TagPartners(Collection<Tag> tags, Symmetry symmetry) {
     this.tags = List.copyOf(tags);
     this.symmetry = symmetry;
-    this.fieldLength = fieldLength;
-    this.fieldWidth = fieldWidth;
     Map<Integer, Integer> found = new LinkedHashMap<>();
     for (Tag tag : this.tags) {
       Pose2d image = imageOf(tag);
@@ -87,7 +81,7 @@ final class TagPartners {
 
   /** Where the symmetry puts a tag's official pose on the other half, on the floor. */
   private Pose2d imageOf(Tag tag) {
-    return symmetry.apply(tag.nominal().toPose2d(), fieldLength, fieldWidth);
+    return symmetry.apply(tag.nominal().toPose2d());
   }
 
   /**

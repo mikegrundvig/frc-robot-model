@@ -1,6 +1,5 @@
 package com.michaelgrundvig.frc.world.game;
 
-import static com.michaelgrundvig.frc.world.game.FieldShapes.box;
 import static com.michaelgrundvig.frc.world.game.FieldShapes.cutOff;
 import static com.michaelgrundvig.frc.world.game.FieldShapes.post;
 import static com.michaelgrundvig.frc.world.game.Manuals.IN;
@@ -28,10 +27,10 @@ import org.wpilib.units.measure.Distance;
 
 /**
  * 2024's field, CRESCENDO, a mirrored one. Written as {@link Rebuilt} is: blue's alliance only, in
- * meters in WPILib's field frame, positions from WPILib's 2024 tag layout wherever a tag marks
- * them, and sizes from the 2024 game manual's section 5, cited by section. The few figures neither
- * gives come from maple-sim's arena ({@code Arena2024Crescendo} at 1b1e8ea), and say so where
- * they're used.
+ * meters measured from the blue alliance wall, positions from WPILib's 2024 tag layout wherever a
+ * tag marks them, and sizes from the 2024 game manual's section 5, cited by section. The few
+ * figures neither gives come from maple-sim's arena ({@code Arena2024Crescendo} at 1b1e8ea), and
+ * say so where they're used.
  *
  * <p>The field is flat: the manual describes nothing robots drive over.
  */
@@ -67,8 +66,15 @@ public final class Crescendo {
   /** Red's half is blue's reflected across the center line: both amps are on one guardrail. */
   static final Symmetry SYMMETRY = Symmetry.MIRRORED;
 
-  private static final double LENGTH = LAYOUT.length;
   private static final double WIDTH = LAYOUT.width;
+
+  /**
+   * Turns the numbers here, measured from the blue alliance wall, into the field frame, on the
+   * official layout. Starts and zones are written with it once. What stands on the field is written
+   * for each layout's own size, so it stays against the walls of a field a little longer or
+   * shorter.
+   */
+  private static final FromBlue FROM_BLUE = new FromBlue(LAYOUT.length, LAYOUT.width);
 
   // ---- Materials, where the manual names them ----
 
@@ -209,11 +215,7 @@ public final class Crescendo {
   static final Place STAGE = Place.between("Stage", 14, 15, 16);
 
   static final Zone AMP_ZONE =
-      Zone.ours(
-          "Amp zone",
-          Polygon2d.rectangle(
-              new Translation2d(0, WIDTH - AMP_ZONE_WIDTH),
-              new Translation2d(AMP_ZONE_LENGTH, WIDTH)));
+      Zone.ours("Amp zone", FROM_BLUE.area(0, AMP_ZONE_LENGTH, WIDTH - AMP_ZONE_WIDTH, WIDTH));
 
   /**
    * The robot starting zone: from the alliance wall to the black tape, 6 ft 4⅛ in out, beside the
@@ -228,8 +230,8 @@ public final class Crescendo {
               List.of(
                   sourceTape(0),
                   sourceTape(STARTING_ZONE_DEPTH),
-                  new Translation2d(STARTING_ZONE_DEPTH, WIDTH - AMP_ZONE_WIDTH),
-                  new Translation2d(0, WIDTH - AMP_ZONE_WIDTH))));
+                  FROM_BLUE.at(STARTING_ZONE_DEPTH, WIDTH - AMP_ZONE_WIDTH),
+                  FROM_BLUE.at(0, WIDTH - AMP_ZONE_WIDTH))));
 
   /**
    * The source zone, in front of the alliance's source, by the opposing alliance's wall: a
@@ -247,9 +249,7 @@ public final class Crescendo {
                       sourceWall(0),
                       sourceWall(STARTING_ZONE_DEPTH),
                       sourceTape(STARTING_ZONE_DEPTH),
-                      sourceTape(0))),
-              LENGTH,
-              WIDTH));
+                      sourceTape(0)))));
 
   /**
    * The stage zone, the alliance-colored tape around the stage, six-sided (5.2). The manual gives
@@ -274,7 +274,8 @@ public final class Crescendo {
 
   /**
    * Where a line parallel to the source wall, through a point, is at a distance x from the blue
-   * alliance wall.
+   * alliance wall. The point is measured from blue ({@link FromBlue}), and the answer is on the
+   * field.
    *
    * <p>The source wall runs a quarter turn from the way its tags face. Going along it from the
    * point, each meter moves the cosine of that direction along x and its sine along y, so reaching
@@ -283,7 +284,7 @@ public final class Crescendo {
   private static Translation2d across(Translation2d point, double x) {
     Rotation2d alongTheWall = SOURCE_FACING.plus(Rotation2d.CCW_PI_2);
     double metersAlongTheWall = (x - point.getX()) / alongTheWall.getCos();
-    return new Translation2d(x, point.getY() + metersAlongTheWall * alongTheWall.getSin());
+    return FROM_BLUE.at(x, point.getY() + metersAlongTheWall * alongTheWall.getSin());
   }
 
   /**
@@ -292,10 +293,10 @@ public final class Crescendo {
    * square post turned to face the center.
    */
   private static List<Translation2d> legCorners() {
-    Translation2d center = new Translation2d(STAGE_X, STAGE_Y);
+    Translation2d center = FROM_BLUE.at(STAGE_X, STAGE_Y);
     List<Translation2d> corners = new ArrayList<>();
     for (int leg = 0; leg < 3; leg++) {
-      Rotation2d toLeg = Rotation2d.fromDegrees(120 * leg + 60);
+      Rotation2d toLeg = FROM_BLUE.facing(Rotation2d.fromDegrees(120 * leg + 60));
       Translation2d middle = center.plus(new Translation2d(LEG_FROM_CENTER, toLeg));
       Polygon2d post = Polygon2d.rectangle(new Pose2d(middle, toLeg), LEG_SIZE, LEG_SIZE);
       corners.addAll(post.corners());
@@ -309,12 +310,13 @@ public final class Crescendo {
    * it stands on, so this one is "Source (blue)", and blue's own, by the red alliance wall, is
    * "Source (red)".
    */
-  static List<Element> elements() {
-    Polygon2d sourceCorner = cutOff(Translation2d.ZERO, SOURCE_TAGS, SOURCE_FACING);
+  static List<Element> elements(FromBlue from) {
+    Polygon2d sourceCorner =
+        cutOff(from.at(0, 0), from.at(SOURCE_TAGS), from.facing(SOURCE_FACING));
     return List.of(
-        stage(),
-        speaker(),
-        amp(),
+        stage(from),
+        speaker(from),
+        amp(from),
         Element.standing("Source", sourceCorner, SOURCE_HEIGHT, STRUCTURE, 9, 10));
   }
 
@@ -325,20 +327,20 @@ public final class Crescendo {
    * the truss over it, the legs' feet, and the gussets above the feet aren't drawn. The chains
    * between the legs droop, which no upright block can, so they aren't drawn either.
    */
-  private static Element stage() {
-    Translation2d center = new Translation2d(STAGE_X, STAGE_Y);
+  private static Element stage(FromBlue from) {
+    Translation2d center = from.at(STAGE_X, STAGE_Y);
     // The wide faces look toward the red wall (tag 14) and a third of a turn either way from it,
     // so the hexagon's corners are midway between its six faces: at 30°, 90° and on round.
     double centerToCorner = CORE_APOTHEM / Math.cos(Math.PI / 6);
     List<Translation2d> coreCorners = new ArrayList<>();
     for (int corner = 0; corner < 6; corner++) {
-      Rotation2d toCorner = Rotation2d.fromDegrees(30 + 60 * corner);
+      Rotation2d toCorner = from.facing(Rotation2d.fromDegrees(30 + 60 * corner));
       coreCorners.add(center.plus(new Translation2d(centerToCorner, toCorner)));
     }
     List<Block> blocks = new ArrayList<>();
     blocks.add(new Block(new Polygon2d(coreCorners), CORE_BOTTOM, CORE_TOP, POLYCARBONATE));
     for (int leg = 0; leg < 3; leg++) {
-      Rotation2d toLeg = Rotation2d.fromDegrees(120 * leg + 60);
+      Rotation2d toLeg = from.facing(Rotation2d.fromDegrees(120 * leg + 60));
       Translation2d middle = center.plus(new Translation2d(LEG_FROM_CENTER, toLeg));
       blocks.add(post(middle, toLeg, LEG_SIZE, 0, CORE_TOP, STRUCTURE));
     }
@@ -351,16 +353,16 @@ public final class Crescendo {
    * are what a robot runs into. Its inclined panels above them slope up to the wall, which no
    * upright block can, so they aren't drawn, and neither is the hood above the opening.
    */
-  private static Element speaker() {
+  private static Element speaker(FromBlue from) {
     Polygon2d subwoofer =
         new Polygon2d(
             List.of(
-                new Translation2d(0, SPEAKER_Y - SUBWOOFER_BACK / 2),
-                new Translation2d(SUBWOOFER_DEPTH, SPEAKER_Y - SUBWOOFER_FRONT / 2),
-                new Translation2d(SUBWOOFER_DEPTH, SPEAKER_Y + SUBWOOFER_FRONT / 2),
-                new Translation2d(0, SPEAKER_Y + SUBWOOFER_BACK / 2)));
+                from.at(0, SPEAKER_Y - SUBWOOFER_BACK / 2),
+                from.at(SUBWOOFER_DEPTH, SPEAKER_Y - SUBWOOFER_FRONT / 2),
+                from.at(SUBWOOFER_DEPTH, SPEAKER_Y + SUBWOOFER_FRONT / 2),
+                from.at(0, SPEAKER_Y + SUBWOOFER_BACK / 2)));
     Block wall =
-        box(
+        from.box(
             SPEAKER_WALL_X,
             0,
             SPEAKER_Y - SPEAKER_WALL_REACH,
@@ -376,7 +378,7 @@ public final class Crescendo {
    * The amp: its face in the guardrail around its pocket, carrying its tag (6). Its pocket is left
    * open; its recess, past the field's edge, isn't drawn.
    */
-  private static Element amp() {
+  private static Element amp(FromBlue from) {
     double nearSide = AMP_X - AMP_WIDTH / 2;
     double farSide = AMP_X + AMP_WIDTH / 2;
     double pocketNearSide = AMP_X - POCKET_WIDTH / 2;
@@ -385,10 +387,12 @@ public final class Crescendo {
     return new Element(
         "Amp",
         List.of(
-            box(nearSide, farSide, AMP_FACE_Y, WIDTH, 0, POCKET_BOTTOM, STRUCTURE),
-            box(nearSide, farSide, AMP_FACE_Y, WIDTH, pocketTop, AMP_TOP, STRUCTURE),
-            box(nearSide, pocketNearSide, AMP_FACE_Y, WIDTH, POCKET_BOTTOM, pocketTop, STRUCTURE),
-            box(pocketFarSide, farSide, AMP_FACE_Y, WIDTH, POCKET_BOTTOM, pocketTop, STRUCTURE)),
+            from.box(nearSide, farSide, AMP_FACE_Y, WIDTH, 0, POCKET_BOTTOM, STRUCTURE),
+            from.box(nearSide, farSide, AMP_FACE_Y, WIDTH, pocketTop, AMP_TOP, STRUCTURE),
+            from.box(
+                nearSide, pocketNearSide, AMP_FACE_Y, WIDTH, POCKET_BOTTOM, pocketTop, STRUCTURE),
+            from.box(
+                pocketFarSide, farSide, AMP_FACE_Y, WIDTH, POCKET_BOTTOM, pocketTop, STRUCTURE)),
         List.of(6));
   }
 
@@ -401,15 +405,15 @@ public final class Crescendo {
       List.of(
           new Start(
               "Amp side",
-              new Pose2d(0, WIDTH - AMP_ZONE_WIDTH, Rotation2d.ZERO),
+              FROM_BLUE.at(0, WIDTH - AMP_ZONE_WIDTH, Rotation2d.ZERO),
               Start.Anchor.BACK_LEFT_CORNER),
           new Start(
               "Subwoofer",
-              new Pose2d(SUBWOOFER_DEPTH, SPEAKER_Y, Rotation2d.ZERO),
+              FROM_BLUE.at(SUBWOOFER_DEPTH, SPEAKER_Y, Rotation2d.ZERO),
               Start.Anchor.BACK_BUMPER),
           new Start(
               "Center",
-              new Pose2d(STARTING_ZONE_DEPTH, WIDTH / 2, Rotation2d.ZERO),
+              FROM_BLUE.at(STARTING_ZONE_DEPTH, WIDTH / 2, Rotation2d.ZERO),
               Start.Anchor.FRONT_BUMPER));
 
   /** The season's field: its one official layout. */
@@ -430,11 +434,12 @@ public final class Crescendo {
 
   /** The field model on the field's tags: the official layout's, or a venue's, as surveyed. */
   public static FieldModel field(TagLayout tags) {
+    FromBlue from = FromBlue.on(tags);
     return FieldModel.builder(tags, SYMMETRY)
         .starts(STARTS)
         .places(List.of(STAGE))
         .zones(List.of(STARTING_ZONE, AMP_ZONE, SOURCE_ZONE, STAGE_ZONE))
-        .elements(elements())
+        .elements(elements(from))
         .build();
   }
 }

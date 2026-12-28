@@ -51,14 +51,14 @@ class FieldEdgesTest {
   }
 
   /**
-   * The partners on a mirrored field 16 m long: tag 1 is at (1, 1) facing along +x, so its image is
-   * at (15, 1) facing along -x. The other tags are candidates for its partner.
+   * The partners on a mirrored field 16 m long: tag 1 is at (7, 3) facing along -x, so its image is
+   * at (-7, 3) facing along +x. The other tags are candidates for its partner.
    */
   private static TagPartners mirrored(Tag... candidates) {
     List<Tag> tags = new ArrayList<>();
-    tags.add(tag(1, 1, 1, 0));
+    tags.add(tag(1, 7, 3, 180));
     tags.addAll(List.of(candidates));
-    return new TagPartners(tags, Symmetry.MIRRORED, 16, 8);
+    return new TagPartners(tags, Symmetry.MIRRORED);
   }
 
   // spotless:off
@@ -67,37 +67,37 @@ class FieldEdgesTest {
   static Stream<Arguments> partners() {
     return Stream.of(
         answers("the tag at its image is its partner",
-            () -> mirrored(tag(2, 15, 1, 180)).partnerOf(1), Optional.of(2)),
+            () -> mirrored(tag(2, -7, 3, 0)).partnerOf(1), Optional.of(2)),
         answers("...and it is that tag's partner in turn",
-            () -> mirrored(tag(2, 15, 1, 180)).partnerOf(2), Optional.of(1)),
+            () -> mirrored(tag(2, -7, 3, 0)).partnerOf(2), Optional.of(1)),
         answers("a tag exactly 25 cm from the image is still its partner",
-            () -> mirrored(tag(2, 15, 1.25, 180)).partnerOf(1), Optional.of(2)),
+            () -> mirrored(tag(2, -7, 2.75, 0)).partnerOf(1), Optional.of(2)),
         answers("a tag a hair further is not",
-            () -> mirrored(tag(2, 15, 1.2500001, 180)).partnerOf(1), Optional.empty()),
+            () -> mirrored(tag(2, -7, 2.7499999, 0)).partnerOf(1), Optional.empty()),
         answers("a tag at the image facing exactly 20° off is its partner",
-            () -> new TagPartners(List.of(tag(1, 1, 1, 180), tag(2, 15, 1, 20)), Symmetry.MIRRORED, 16, 8).partnerOf(1),
+            () -> new TagPartners(List.of(tag(1, 7, 3, 180), tag(2, -7, 3, 20)), Symmetry.MIRRORED).partnerOf(1),
             Optional.of(2)),
         answers("a tag at the image facing 19° off is its partner",
-            () -> mirrored(tag(2, 15, 1, 161)).partnerOf(1), Optional.of(2)),
+            () -> mirrored(tag(2, -7, 3, -19)).partnerOf(1), Optional.of(2)),
         answers("a tag at the image facing 21° off is not",
-            () -> mirrored(tag(2, 15, 1, 159)).partnerOf(1), Optional.empty()),
+            () -> mirrored(tag(2, -7, 3, -21)).partnerOf(1), Optional.empty()),
         answers("of two tags equally near the image, the one listed first",
-            () -> mirrored(tag(2, 15, 1.25, 180), tag(3, 15, 0.75, 180)).partnerOf(1), Optional.of(2)),
+            () -> mirrored(tag(2, -7, 2.75, 0), tag(3, -7, 3.25, 0)).partnerOf(1), Optional.of(2)),
         answers("the nearer tag, though listed second",
-            () -> mirrored(tag(2, 15, 1.25, 180), tag(3, 15, 0.875, 180)).partnerOf(1), Optional.of(3)),
+            () -> mirrored(tag(2, -7, 2.75, 0), tag(3, -7, 3.125, 0)).partnerOf(1), Optional.of(3)),
         answers("a tag that is not in the layout has none",
-            () -> mirrored(tag(2, 15, 1, 180)).partnerOf(9), Optional.empty()),
+            () -> mirrored(tag(2, -7, 3, 0)).partnerOf(9), Optional.empty()),
         answers("a layout with the symmetry is no distance from it",
-            () -> mirrored(tag(2, 15, 1, 180)).symmetryError(), 0.0),
+            () -> mirrored(tag(2, -7, 3, 0)).symmetryError(), 0.0),
         answers("the layout is as far from its symmetry as its worst tag",
-            () -> mirrored(tag(2, 15, 1.25, 180)).symmetryError(), 0.25),
+            () -> mirrored(tag(2, -7, 2.75, 0)).symmetryError(), 0.25),
         answers("a tag whose image nothing faces makes that infinite",
-            () -> mirrored(tag(2, 15, 1, 90)).symmetryError(), Double.POSITIVE_INFINITY),
+            () -> mirrored(tag(2, -7, 3, -90)).symmetryError(), Double.POSITIVE_INFINITY),
         answers("the field's edges are on the field",
-            () -> List.of(TestFields.FIELD.contains(xy(0, 3)), TestFields.FIELD.contains(xy(3, 0)),
-                TestFields.FIELD.contains(xy(16, 8)), TestFields.FIELD.contains(xy(-1e-9, 3)),
-                TestFields.FIELD.contains(xy(3, -1e-9)), TestFields.FIELD.contains(xy(16.000001, 3)),
-                TestFields.FIELD.contains(xy(3, 8.000001))),
+            () -> List.of(TestFields.FIELD.contains(xy(-8, 3)), TestFields.FIELD.contains(xy(3, -4)),
+                TestFields.FIELD.contains(xy(8, 4)), TestFields.FIELD.contains(xy(-8.000001, 3)),
+                TestFields.FIELD.contains(xy(3, -4.000001)), TestFields.FIELD.contains(xy(8.000001, 3)),
+                TestFields.FIELD.contains(xy(3, 4.000001))),
             List.of(true, true, true, false, false, false, false)));
   }
 
@@ -219,10 +219,10 @@ class FieldEdgesTest {
             () -> new Terrain(List.of(ramp("First"), ramp("Second"))).under(xy(2.5, 2), 0).map(Surface::name),
             Optional.of("First")),
         answers("on a ridge's crest, where two faces are as high, the ground faces as the first does",
-            () -> TestFields.tent().normalAt(xy(14.5, 2)).x() < 0, true),
+            () -> TestFields.tent().normalAt(xy(-6.5, 2)).x() > 0, true),
         answers("a surface whose crossing ends past a wall runs off the field",
             () -> {
-              Ramp acrossTheWall = new Ramp("Ramp", xy(3, 7.9), xy(3.5, 7.9), 1, 0.2);
+              Ramp acrossTheWall = new Ramp("Ramp", xy(3, 3.9), xy(3.5, 3.9), 1, 0.2);
               try {
                 return new FieldModel(TestFields.tagLayout(), Symmetry.ROTATED, List.of(), List.of(), List.of(), List.of(acrossTheWall)).name();
               } catch (IllegalArgumentException e) {
@@ -232,10 +232,10 @@ class FieldEdgesTest {
             "Ramp (blue): it runs off the field"),
         answers("a field says which symmetry it has", () -> TestFields.FIELD.symmetry(), Symmetry.ROTATED),
         answers("the two halves' surfaces are named for the half each is on",
-            () -> Terrain.onBothHalves(List.of(ramp("Ramp")), Symmetry.ROTATED, 16, 8).surfaces().stream().map(Surface::name).toList(),
+            () -> Terrain.onBothHalves(List.of(ramp("Ramp")), Symmetry.ROTATED).surfaces().stream().map(Surface::name).toList(),
             List.of("Ramp (blue)", "Ramp (red)")),
         answers("a mesh's crossings are renamed with it",
-            () -> Terrain.onBothHalves(List.of(TestFields.tent()), Symmetry.ROTATED, 16, 8).crossings().stream().map(Crossing::name).toList(),
+            () -> Terrain.onBothHalves(List.of(TestFields.tent()), Symmetry.ROTATED).crossings().stream().map(Crossing::name).toList(),
             List.of("Tent crest (blue)", "Tent crest (red)")));
   }
 
@@ -281,31 +281,31 @@ class FieldEdgesTest {
   }
 
   private static Placement placed(Pose2d robot, @Nullable Start expected, double toleranceMeters, double toleranceDegrees) {
-    Start near = Start.at("Near", pose(1, 3, 0));
-    Start far = Start.at("Far", pose(1, 5, 0));
+    Start near = Start.at("Near", pose(1, 1, 0));
+    Start far = Start.at("Far", pose(1, 3, 0));
     FieldModel field = TestFields.model(List.of(near, far), List.of(), List.of());
     return Placement.check(
         field, TestFields.BUMPERS, Optional.of(Alliance.BLUE), robot, expected, toleranceMeters, toleranceDegrees);
   }
 
-  /** Starts at (1, 3) and (1, 5), and a robot on, between and beside them. */
+  /** Starts at (1, 1) and (1, 3), and a robot on, between and beside them. */
   static Stream<Arguments> placements() {
-    Start near = Start.at("Near", pose(1, 3, 0));
+    Start near = Start.at("Near", pose(1, 1, 0));
     return Stream.of(
         answers("exactly on a start, with no tolerance at all, is on it",
-            () -> placed(pose(1, 3, 0), near, 0, 0), new Placement(Placement.Status.READY, "Near", 0, 0)),
+            () -> placed(pose(1, 1, 0), near, 0, 0), new Placement(Placement.Status.READY, "Near", 0, 0)),
         answers("exactly at the tolerance from a start is on it",
-            () -> placed(pose(1, 3.5, 0), near, 0.5, 0).status(), Placement.Status.READY),
+            () -> placed(pose(1, 1.5, 0), near, 0.5, 0).status(), Placement.Status.READY),
         answers("a hair past the tolerance is not",
-            () -> placed(pose(1, 3.5000001, 0), near, 0.5, 0).status(), Placement.Status.NOT_ON_A_START),
+            () -> placed(pose(1, 1.5000001, 0), near, 0.5, 0).status(), Placement.Status.NOT_ON_A_START),
         answers("turned exactly by the tolerance is on it",
-            () -> placed(pose(1, 3, 90), near, 0, 90).status(), Placement.Status.READY),
+            () -> placed(pose(1, 1, 90), near, 0, 90).status(), Placement.Status.READY),
         answers("turned a hair more is not",
-            () -> placed(pose(1, 3, 90.0001), near, 0, 90).status(), Placement.Status.NOT_ON_A_START),
+            () -> placed(pose(1, 1, 90.0001), near, 0, 90).status(), Placement.Status.NOT_ON_A_START),
         answers("halfway between two starts, the one listed first is the nearest",
-            () -> placed(pose(1, 4, 0), null, 0.1, 5).start(), "Near"),
+            () -> placed(pose(1, 2, 0), null, 0.1, 5).start(), "Near"),
         answers("the nearer start, though listed second",
-            () -> placed(pose(1, 4.5, 0), null, 0.1, 5).start(), "Far"));
+            () -> placed(pose(1, 2.5, 0), null, 0.1, 5).start(), "Far"));
   }
 
   // spotless:on

@@ -116,17 +116,22 @@ class SeasonElementsTest {
     }
   }
 
-  /** A row: a point in the field frame, and the element it is in, or none. */
+  /**
+   * A row: a point so far out from the blue alliance wall, across from the guardrail on the blue
+   * drivers' right, and up; and the element it is in, or none.
+   */
   private static Arguments at(
-      String label, FieldModel field, double x, double y, double z, String... inside) {
-    return Arguments.argumentSet(label, field, new Translation3d(x, y, z), List.of(inside));
+      String label, FieldModel field, double out, double across, double up, String... inside) {
+    Translation2d onTheFloor = new FromBlue(field.length(), field.width()).at(out, across);
+    Translation3d point = new Translation3d(onTheFloor.getX(), onTheFloor.getY(), up);
+    return Arguments.argumentSet(label, field, point, List.of(inside));
   }
 
   static Stream<Arguments> measuredPoints() {
     double hubY = REBUILT.width() / 2;
     double uprightY = Rebuilt.TOWER_Y + Rebuilt.UPRIGHT_GAP / 2 + Rebuilt.UPRIGHT_THICKNESS / 2;
     // Midway between the two tags on the right trench's arm, which hang on its two faces.
-    Translation2d underArm =
+    Translation2d middleOfArm =
         REBUILT
             .tag(17)
             .orElseThrow()
@@ -134,6 +139,8 @@ class SeasonElementsTest {
             .getTranslation()
             .plus(REBUILT.tag(28).orElseThrow().toPose2d().getTranslation())
             .div(2);
+    double armOut = REBUILT.length() / 2 - middleOfArm.getX();
+    double armAcross = REBUILT.width() / 2 - middleOfArm.getY();
     double lowRung = Rebuilt.RUNG_HEIGHTS.get(0);
     double reefFace = Reefscape.REEF_X + Reefscape.REEF_ACROSS / 2;
     double l4Y = Reefscape.REEF_Y + Reefscape.PIPE_SPACING / 2;
@@ -152,13 +159,8 @@ class SeasonElementsTest {
             "Hub (blue)"),
         at("2026: over the hub", REBUILT, Rebuilt.HUB_X, hubY, 72 * IN + 0.01),
         at("2026: red's hub", REBUILT, REBUILT.length() - Rebuilt.HUB_X, hubY, 1, "Hub (red)"),
-        at(
-            "2026: under a trench's arm, 22.25 in clear",
-            REBUILT,
-            underArm.getX(),
-            underArm.getY(),
-            0.56),
-        at("2026: the arm", REBUILT, underArm.getX(), underArm.getY(), 0.57, "Right trench (blue)"),
+        at("2026: under a trench's arm, 22.25 in clear", REBUILT, armOut, armAcross, 0.56),
+        at("2026: the arm", REBUILT, armOut, armAcross, 0.57, "Right trench (blue)"),
         at(
             "2026: the tower wall's top",
             REBUILT,

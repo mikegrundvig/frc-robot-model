@@ -91,12 +91,12 @@ class TagTest {
             .build();
 
     assertThat(field.name()).isEqualTo("Surveyed");
-    assertThat(field.tag(12).orElseThrow().getY()).isCloseTo(4.3, within(1e-12));
-    assertThat(Objects.requireNonNull(field.tags().get(12)).nominal().getY()).isEqualTo(4);
-    assertThat(field.toField().getTagPose(12).orElseThrow().getY()).isCloseTo(4.3, within(1e-12));
+    assertThat(field.tag(12).orElseThrow().getY()).isCloseTo(0.3, within(1e-12));
+    assertThat(Objects.requireNonNull(field.tags().get(12)).nominal().getY()).isEqualTo(0);
+    assertThat(field.toField().getTagPose(12).orElseThrow().getY()).isCloseTo(0.3, within(1e-12));
     assertThat(field.tagFor(Alliance.RED, 2)).isEqualTo(12);
     assertThat(field.symmetryError()).as("of the official layout").isLessThan(1e-9);
     // Red's hub is between red's tags as surveyed.
-    assertThat(field.places().get(0).on(field, Alliance.RED).getY()).isCloseTo(4.15, within(1e-9));
+    assertThat(field.places().get(0).on(field, Alliance.RED).getY()).isCloseTo(0.15, within(1e-9));
   }
 }

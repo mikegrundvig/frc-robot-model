@@ -69,7 +69,7 @@ public record Motor(
   public static final Motor KRAKEN_X44 = preset("Kraken X44", DCMotor.getKrakenX44(1), 0.6e-5);
   public static final Motor FALCON_500 = preset("Falcon 500", DCMotor.getFalcon500(1), 1.3e-5);
   public static final Motor MINION = preset("Minion", DCMotor.getMinion(1), 0.8e-5);
-  public static final Motor NEO = preset("NEO", DCMotor.getNEO(1), 1.3e-5);
+  public static final Motor NEO = preset("NEO", DCMotor.getNeo(1), 1.3e-5);
   public static final Motor NEO_VORTEX = preset("NEO Vortex", DCMotor.getNeoVortex(1), 1.0e-5);
   public static final Motor NEO_550 = preset("NEO 550", DCMotor.getNeo550(1), 0.3e-5);
 

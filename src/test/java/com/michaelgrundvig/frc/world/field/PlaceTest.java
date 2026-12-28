@@ -22,8 +22,8 @@ class PlaceTest {
   /** The places the tables name, built as each test runs. */
   private static Place place(String name) {
     return switch (name) {
-      case "start" -> Place.at("Start", pose(1, 2, 0));
-      case "spot" -> Place.at("Spot", pose(1, 2, 0), pose(14, 1, 180));
+      case "start" -> Place.at("Start", pose(7, 2, 180));
+      case "spot" -> Place.at("Spot", pose(7, 2, 180), pose(-6, 3, 0));
       case "hub" -> Place.between("Hub", 2, 3);
       case "loading" -> Place.facing("Loading", 4, 1.5);
       default -> throw new AssertionError(name);
@@ -32,14 +32,14 @@ class PlaceTest {
 
   static Stream<Arguments> places() {
     return Stream.of(
-        argumentSet("a start for blue is as written", "start", BLUE, 1, 2, 0),
-        argumentSet("a start for red is its image", "start", RED, 15, 6, 180),
-        argumentSet("an asymmetric spot for blue", "spot", BLUE, 1, 2, 0),
-        argumentSet("an asymmetric spot is written for red too", "spot", RED, 14, 1, 180),
-        argumentSet("between tags, blue's own tags", "hub", BLUE, 4.5, 4, 0),
-        argumentSet("between tags, red's own tags", "hub", RED, 11.5, 4, 180),
-        argumentSet("facing a tag, blue stands before it", "loading", BLUE, 1.5, 2, 180),
-        argumentSet("facing a tag, red stands before it", "loading", RED, 14.5, 6, 0));
+        argumentSet("a start for blue is as written", "start", BLUE, 7, 2, 180),
+        argumentSet("a start for red is its image", "start", RED, -7, -2, 0),
+        argumentSet("an asymmetric spot for blue", "spot", BLUE, 7, 2, 180),
+        argumentSet("an asymmetric spot is written for red too", "spot", RED, -6, 3, 0),
+        argumentSet("between tags, blue's own tags", "hub", BLUE, 3.5, 0, 180),
+        argumentSet("between tags, red's own tags", "hub", RED, -3.5, 0, 0),
+        argumentSet("facing a tag, blue stands before it", "loading", BLUE, 6.5, 2, 0),
+        argumentSet("facing a tag, red stands before it", "loading", RED, -6.5, -2, 180));
   }
 
   @ParameterizedTest
@@ -53,13 +53,13 @@ class PlaceTest {
   @Test
   void aMeasuredLayoutMovesEachAlliancesPlacesWithItsOwnTags() {
     List<FieldTag> measured = TestFields.tags();
-    measured.set(2, TestFields.tag(12, 12.04, 4, 0)); // red's far face is 4 cm further out
+    measured.set(2, TestFields.tag(12, -4.04, 0, 180)); // red's far face is 4 cm further out
     var model =
         new FieldModel(
             TestFields.tagLayout(measured), Symmetry.ROTATED, List.of(), List.of(), List.of());
 
-    assertPose(place("hub").on(model, RED), 11.52, 4, 180);
-    assertPose(place("hub").on(model, BLUE), 4.5, 4, 0);
+    assertPose(place("hub").on(model, RED), -3.52, 0, 0);
+    assertPose(place("hub").on(model, BLUE), 3.5, 0, 180);
   }
 
   /** A task lining up on a place trusts the tags it's found from: each alliance's own. */

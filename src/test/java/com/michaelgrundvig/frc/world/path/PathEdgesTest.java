@@ -57,8 +57,8 @@ class PathEdgesTest {
     for (int index = 0; index < headings.length; index++) {
       headings[index] = index + 1;
     }
-    TrapezoidProfile profile = new TrapezoidProfile(new TrapezoidProfile.Constraints(1, 1));
-    return new HeadingAlongPath(profile, passingTimes, headings, 0, 0);
+    TrapezoidProfile.Constraints limits = new TrapezoidProfile.Constraints(1, 1);
+    return new HeadingAlongPath(limits, passingTimes, headings, 0, 0);
   }
 
   // spotless:off

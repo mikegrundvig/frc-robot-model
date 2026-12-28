@@ -53,12 +53,14 @@ tower, a trench's column, a speaker built into the wall. An element is made of u
 an outline seen from above standing from one height to another, and it carries the AprilTags that
 hang on it.
 
+Positions are in WPILib's field frame: meters from the middle of the field, x toward blue's alliance
+wall and y to the red drivers' left.
+
 A season's field writes what stands on blue's half, and the model adds red's:
 
 ```java
 static List<Element> elements() {
-  Polygon2d hub =
-      Polygon2d.rectangle(new Pose2d(HUB_X, WIDTH / 2, Rotation2d.ZERO), HUB_SIZE, HUB_SIZE);
+  Polygon2d hub = Polygon2d.rectangle(new Pose2d(HUB_X, 0, Rotation2d.ZERO), HUB_SIZE, HUB_SIZE);
   return List.of(
       Element.standing("Hub", hub, HUB_HEIGHT, STRUCTURE, 18, 19, 20, 21, 24, 25, 26, 27),
       trench("Right trench", 0, TRENCH_OPENING, BUMP_EDGE, 17, 28));
@@ -102,7 +104,7 @@ words the code already has.
 It is published to the FRC libraries' Maven repository,
 [mikegrundvig.github.io/frc-maven](https://mikegrundvig.github.io/frc-maven/), as
 `com.michaelgrundvig.frc:frc-robot-model`, with its processor as
-`com.michaelgrundvig.frc:frc-docs-processor`. Versions are dated releases (`2026.11.18`), shared by
+`com.michaelgrundvig.frc:frc-docs-processor`. Versions are dated releases (`2026.12.27`), shared by
 all the FRC libraries; they are pre-release, with no promise of compatibility from one to the next.
 
 ```groovy
@@ -116,8 +118,8 @@ repositories {
     }
 }
 dependencies {
-    implementation "com.michaelgrundvig.frc:frc-robot-model:2026.11.18"
-    annotationProcessor "com.michaelgrundvig.frc:frc-docs-processor:2026.11.18"
+    implementation "com.michaelgrundvig.frc:frc-robot-model:2026.12.27"
+    annotationProcessor "com.michaelgrundvig.frc:frc-docs-processor:2026.12.27"
 }
 ```
 

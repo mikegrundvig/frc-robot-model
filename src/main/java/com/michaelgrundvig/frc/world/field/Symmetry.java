@@ -24,19 +24,21 @@ import org.wpilib.math.geometry.Translation3d;
  * what it started with. It turns nominal geometry, written for blue, into red's: places, zones,
  * surfaces, elements, and the tags' official poses. What was measured, a survey's tags, is never
  * turned: a survey measures each tag where it stands, on both halves.
+ *
+ * <p>The field frame's origin is the field's center, so neither needs the field's size.
  */
 public enum Symmetry {
-  /** Red's half is blue's reflected across the center line, x = length / 2: 2023 and 2024. */
+  /** Red's half is blue's reflected across the center line, x = 0: 2023 and 2024. */
   MIRRORED,
 
   /** Red's half is blue's turned half a turn about the center of the field: 2022, 2025, 2026. */
   ROTATED;
 
   /** Where a point on one alliance's half is on the other's. */
-  public Translation2d apply(Translation2d point, double length, double width) {
+  public Translation2d apply(Translation2d point) {
     return switch (this) {
-      case MIRRORED -> new Translation2d(length - point.getX(), point.getY());
-      case ROTATED -> new Translation2d(length - point.getX(), width - point.getY());
+      case MIRRORED -> new Translation2d(-point.getX(), point.getY());
+      case ROTATED -> new Translation2d(-point.getX(), -point.getY());
     };
   }
 
@@ -49,8 +51,8 @@ public enum Symmetry {
   }
 
   /** Where a pose on one alliance's half is on the other's. */
-  public Pose2d apply(Pose2d pose, double length, double width) {
-    return new Pose2d(apply(pose.getTranslation(), length, width), apply(pose.getRotation()));
+  public Pose2d apply(Pose2d pose) {
+    return new Pose2d(apply(pose.getTranslation()), apply(pose.getRotation()));
   }
 
   /**
@@ -62,14 +64,14 @@ public enum Symmetry {
    * again: its x and z axes are the mirror images of the pose's, and its y axis points opposite to
    * the mirror image of the pose's.
    */
-  public Pose3d apply(Pose3d pose, double length, double width) {
-    Translation2d image = apply(pose.getTranslation().toTranslation2d(), length, width);
+  public Pose3d apply(Pose3d pose) {
+    Translation2d image = apply(pose.getTranslation().toTranslation2d());
     return new Pose3d(image.getX(), image.getY(), pose.getZ(), apply(pose.getRotation()));
   }
 
   /**
    * Which way a frame in 3D is turned on the other half. This is the rotation part of {@link
-   * #apply(Pose3d, double, double)}, which explains it.
+   * #apply(Pose3d)}, which explains it.
    */
   public Rotation3d apply(Rotation3d rotation) {
     return switch (this) {
@@ -92,8 +94,7 @@ public enum Symmetry {
    * half is then placed, at this offset from the tag's partner, on its own image.
    *
    * <p>On a turned field the offset is the same. On a mirrored field it is mirrored across the
-   * frame's x-z plane, because the image's y axis runs the other way ({@link #apply(Pose3d, double,
-   * double)}).
+   * frame's x-z plane, because the image's y axis runs the other way ({@link #apply(Pose3d)}).
    */
   public Transform3d inImage(Transform3d offset) {
     if (!mirrors()) {
@@ -109,8 +110,8 @@ public enum Symmetry {
   }
 
   /** Where a point in 3D is on the other half: as on the floor, at the same height. */
-  public Vector3 apply(Vector3 point, double length, double width) {
-    Translation2d image = apply(new Translation2d(point.x(), point.y()), length, width);
+  public Vector3 apply(Vector3 point) {
+    Translation2d image = apply(new Translation2d(point.x(), point.y()));
     return new Vector3(image.getX(), image.getY(), point.z());
   }
 
@@ -119,7 +120,7 @@ public enum Symmetry {
    * on a mirrored field the corners are listed backwards to keep them counterclockwise. The first
    * corner is still first, and edge {@code i} of the image is the image of edge {@code n - 1 - i}.
    */
-  public Polygon2d apply(Polygon2d polygon, double length, double width) {
+  public Polygon2d apply(Polygon2d polygon) {
     List<Translation2d> corners = new ArrayList<>();
     for (int index = 0; index < polygon.corners().size(); index++) {
       // A polygon's corners wrap round, so corner -1 is its last: going down from zero lists
@@ -128,14 +129,14 @@ public enum Symmetry {
       if (mirrors()) {
         original = -index;
       }
-      corners.add(apply(polygon.corner(original), length, width));
+      corners.add(apply(polygon.corner(original)));
     }
     return new Polygon2d(corners);
   }
 
   /** A shape on the other half, its triangles still facing out. */
-  public TriangleMesh apply(TriangleMesh mesh, double length, double width) {
-    return mesh.map(corner -> apply(corner, length, width), mirrors());
+  public TriangleMesh apply(TriangleMesh mesh) {
+    return mesh.map(corner -> apply(corner), mirrors());
   }
 
   /**
@@ -144,9 +145,9 @@ public enum Symmetry {
    * swapped, which keeps the way across the image the image of the way across: the top of a ramp
    * still faces up the ramp.
    */
-  public Crossing apply(Crossing crossing, double length, double width) {
-    Translation2d start = apply(crossing.start(), length, width);
-    Translation2d end = apply(crossing.end(), length, width);
+  public Crossing apply(Crossing crossing) {
+    Translation2d start = apply(crossing.start());
+    Translation2d end = apply(crossing.end());
     if (mirrors()) {
       return new Crossing(crossing.name(), end, start, crossing.kind());
     }
@@ -154,10 +155,10 @@ public enum Symmetry {
   }
 
   /** A surface on the other half, under the same name. */
-  public Surface apply(Surface surface, double length, double width) {
+  public Surface apply(Surface surface) {
     return switch (surface) {
       case Bump bump -> {
-        Crossing crest = apply(bump.crest(), length, width);
+        Crossing crest = apply(bump.crest());
         yield new Bump(
             bump.name(),
             crest.start(),
@@ -169,8 +170,8 @@ public enum Symmetry {
       case Ramp ramp ->
           new Ramp(
               ramp.name(),
-              apply(ramp.foot(), length, width),
-              apply(ramp.top(), length, width),
+              apply(ramp.foot()),
+              apply(ramp.top()),
               ramp.widthMeters(),
               ramp.heightMeters(),
               ramp.material());
@@ -183,7 +184,7 @@ public enum Symmetry {
         }
         yield new Platform(
             platform.name(),
-            apply(platform.top(), length, width),
+            apply(platform.top()),
             platform.heightMeters(),
             sides,
             platform.material());
@@ -191,8 +192,8 @@ public enum Symmetry {
       case MeshSurface mesh ->
           new MeshSurface(
               mesh.name(),
-              apply(mesh.mesh(), length, width),
-              mesh.crossings().stream().map(each -> apply(each, length, width)).toList(),
+              apply(mesh.mesh()),
+              mesh.crossings().stream().map(each -> apply(each)).toList(),
               mesh.material());
     };
   }

@@ -103,7 +103,7 @@ class TerrainTest {
             "Station (red), side 3",
             "Tent crest (blue)",
             "Tent crest (red)");
-    assertThat(field.terrain().heightAt(xy(16 - 14.5, 1.5))).isCloseTo(0.2, within(1e-12));
+    assertThat(field.terrain().heightAt(xy(6.5, 2.5))).isCloseTo(0.2, within(1e-12));
   }
 
   @Test
@@ -112,15 +112,15 @@ class TerrainTest {
 
     assertThat(surfaces).extracting(Surface::name).containsExactly("Bump (blue)", "Bump (red)");
     Bump red = (Bump) surfaces.get(1);
-    assertThat(red.crestStart().getX()).isCloseTo(12, within(1e-9));
-    assertThat(red.crestStart().getY()).isCloseTo(6, within(1e-9));
-    assertThat(red.heightAt(xy(12, 5))).isCloseTo(0.1654, within(1e-12));
-    assertThat(red.heightAt(xy(4, 5))).isZero();
+    assertThat(red.crestStart().getX()).isCloseTo(-4, within(1e-9));
+    assertThat(red.crestStart().getY()).isCloseTo(-2, within(1e-9));
+    assertThat(red.heightAt(xy(-4, -3))).isCloseTo(0.1654, within(1e-12));
+    assertThat(red.heightAt(xy(4, 3))).isZero();
   }
 
   static Stream<Arguments> refusals() {
     Translation2d here = xy(1, 1);
-    Bump off = new Bump("Off", xy(-1, 2), xy(-1, 4), 0.1, 1);
+    Bump off = new Bump("Off", xy(9, 0), xy(9, 2), 0.1, 1);
     return Stream.of(
         refused("a bump with no name", () -> new Bump(" ", here, xy(1, 2), 0.1, 1), "name"),
         refused(

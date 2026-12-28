@@ -167,7 +167,7 @@ class VenueFileEdgesTest {
   }
 
   private static String file(String name, String layout, String more) {
-    return "{\"format\": 1, " + name + "\"kind\": \"event\", \"base\": \"Base\", \"layout\": " + layout + more + "}";
+    return "{\"format\": 2, " + name + "\"kind\": \"event\", \"base\": \"Base\", \"layout\": " + layout + more + "}";
   }
 
   private static String file(String tags) {
@@ -306,7 +306,7 @@ class VenueFileEdgesTest {
         "{\"ID\": 4, \"pose\": {\"translation\": {\"x\": " + x + ", \"y\": 0, \"z\": 0},"
             + " \"rotation\": {\"quaternion\": " + quaternion + "}}}";
     String text =
-        "{\"format\": 1, \"name\": \"Pit\", \"kind\": \"" + kind + "\", \"base\": \"Base\", \"layout\":"
+        "{\"format\": 2, \"name\": \"Pit\", \"kind\": \"" + kind + "\", \"base\": \"Base\", \"layout\":"
             + " {\"tags\": [" + tag + "], \"field\": {" + size + "}}}";
     FieldTag official = new FieldTag(4, new Pose3d(officialX, 0, 0, Rotation3d.ZERO));
     Field base = new Field("Base", "", "", null, 0.01, 0.01, "frc", List.of(official));

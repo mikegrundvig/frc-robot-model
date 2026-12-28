@@ -1,6 +1,7 @@
 package com.michaelgrundvig.frc.world.path;
 
 import org.wpilib.math.trajectory.TrapezoidProfile;
+import org.wpilib.math.trajectory.TrapezoidProfileSample;
 
 /**
  * The robot's heading along a path through keyframes, as a function of time.
@@ -18,7 +19,8 @@ import org.wpilib.math.trajectory.TrapezoidProfile;
  * never goes back to an earlier one.
  */
 final class HeadingAlongPath {
-  private final TrapezoidProfile turning;
+  /** The top turning rate and how fast it spins up: what every turn's profile keeps to. */
+  private final TrapezoidProfile.Constraints turning;
 
   /** For each keyframe, the seconds from the path's start at which the path passes it. */
   private final double[] passingTimes;
@@ -32,18 +34,19 @@ final class HeadingAlongPath {
   /** When the turn toward that keyframe began, in seconds from the path's start. */
   private double turnBegan;
 
-  /** The heading and turning rate the robot had as that turn began. */
-  private TrapezoidProfile.State turnBeganFrom;
+  /** The turn under way, from the heading and turning rate the robot had as it began. */
+  private TrapezoidProfile turn;
 
   /**
-   * @param turning the profile the heading follows: its top turning rate and how fast it spins up
+   * @param turning what the heading's profile keeps to: its top turning rate and how fast it spins
+   *     up
    * @param passingTimes for each keyframe, when the path passes it, in seconds from its start
    * @param headings for each keyframe, its heading, unwrapped, in radians
    * @param startHeading the robot's heading as the path starts, in radians
    * @param startRate how fast the robot is turning as the path starts, in radians a second
    */
   HeadingAlongPath(
-      TrapezoidProfile turning,
+      TrapezoidProfile.Constraints turning,
       double[] passingTimes,
       double[] headings,
       double startHeading,
@@ -51,7 +54,7 @@ final class HeadingAlongPath {
     this.turning = turning;
     this.passingTimes = passingTimes;
     this.headings = headings;
-    turnBeganFrom = new TrapezoidProfile.State(startHeading, startRate);
+    turn = turnFrom(new TrapezoidProfile.State(startHeading, startRate));
   }
 
   /**
@@ -59,10 +62,10 @@ final class HeadingAlongPath {
    *
    * @param time seconds from the path's start, never earlier than the last time asked
    */
-  TrapezoidProfile.State at(double time) {
+  TrapezoidProfileSample at(double time) {
     int lastKeyframe = headings.length - 1;
     while (target < lastKeyframe) {
-      double facedAt = turnBegan + turning.timeLeftUntil(turnBeganFrom, targetHeading());
+      double facedAt = turnBegan + turn.duration();
       boolean pathHasYetToPassIt = time < passingTimes[target];
       boolean robotHasYetToFaceIt = time < facedAt;
       if (pathHasYetToPassIt || robotHasYetToFaceIt) {
@@ -71,10 +74,11 @@ final class HeadingAlongPath {
       // The next turn begins at whichever of the two came later, from the heading just reached
       // and with the robot no longer turning.
       turnBegan = Math.max(passingTimes[target], facedAt);
-      turnBeganFrom = targetHeading();
+      TrapezoidProfile.State justReached = targetHeading();
       target++;
+      turn = turnFrom(justReached);
     }
-    return turning.calculate(time - turnBegan, turnBeganFrom, targetHeading());
+    return turn.sampleAt(time - turnBegan);
   }
 
   /**
@@ -88,11 +92,18 @@ final class HeadingAlongPath {
       // Asking for the heading at a time moves on to the next turn, if that turn has begun by
       // then. The time at which the turn then under way ends is the next time to ask at.
       at(time);
-      time = turnBegan + turning.timeLeftUntil(turnBeganFrom, targetHeading());
+      time = turnBegan + turn.duration();
       if (target == lastKeyframe) {
         return time;
       }
     }
+  }
+
+  /**
+   * The turn from a heading and turning rate to the heading of the keyframe it is turning toward.
+   */
+  private TrapezoidProfile turnFrom(TrapezoidProfile.State start) {
+    return TrapezoidProfile.generate(turning, start, targetHeading());
   }
 
   /** The heading the robot is turning toward, to be reached with the robot no longer turning. */

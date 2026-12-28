@@ -104,7 +104,7 @@ final class ElementChecks {
     double withinMeters = SYMMETRIC_WITHIN_METERS + layoutsOwnError;
     for (Block block : element.blocks()) {
       for (Translation2d corner : block.outline().corners()) {
-        Translation2d image = field.symmetry().apply(corner, field.length(), field.width());
+        Translation2d image = field.symmetry().apply(corner);
         for (double height : new double[] {block.bottomMeters(), block.topMeters()}) {
           double offItMeters =
               element.distance(new Translation3d(image.getX(), image.getY(), height));

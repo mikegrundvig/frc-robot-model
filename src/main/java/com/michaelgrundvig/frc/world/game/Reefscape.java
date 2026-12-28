@@ -1,6 +1,5 @@
 package com.michaelgrundvig.frc.world.game;
 
-import static com.michaelgrundvig.frc.world.game.FieldShapes.box;
 import static com.michaelgrundvig.frc.world.game.FieldShapes.cutOff;
 import static com.michaelgrundvig.frc.world.game.FieldShapes.post;
 import static com.michaelgrundvig.frc.world.game.Manuals.IN;
@@ -27,11 +26,11 @@ import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.units.measure.Distance;
 
 /**
- * 2025's field, REEFSCAPE. Written as {@link Rebuilt} is: blue's alliance only, in meters in
- * WPILib's field frame, positions from WPILib's 2025 tag layout wherever a tag marks them, and
- * sizes from the 2025 game manual's section 5, cited by section. The few figures neither gives come
- * from maple-sim's arena ({@code Arena2025Reefscape} and its reef, at 1b1e8ea), and say so where
- * they're used.
+ * 2025's field, REEFSCAPE. Written as {@link Rebuilt} is: blue's alliance only, in meters measured
+ * from the blue alliance wall, positions from WPILib's 2025 tag layout wherever a tag marks them,
+ * and sizes from the 2025 game manual's section 5, cited by section. The few figures neither gives
+ * come from maple-sim's arena ({@code Arena2025Reefscape} and its reef, at 1b1e8ea), and say so
+ * where they're used.
  *
  * <p>The field is flat: the manual describes nothing robots drive over. What they run into is its
  * elements ({@link #elements}, and the barge across the center line).
@@ -68,8 +67,15 @@ public final class Reefscape {
   /** Red's half is blue's turned half a turn: the processors are on opposite guardrails. */
   static final Symmetry SYMMETRY = Symmetry.ROTATED;
 
-  private static final double LENGTH = LAYOUT.length;
   private static final double WIDTH = LAYOUT.width;
+
+  /**
+   * Turns the numbers here, measured from the blue alliance wall, into the field frame, on the
+   * official layout. Starts and zones are written with it once. What stands on the field is written
+   * for each layout's own size, so it stays against the walls of a field a little longer or
+   * shorter.
+   */
+  private static final FromBlue FROM_BLUE = new FromBlue(LAYOUT.length, LAYOUT.width);
 
   // ---- Materials, where the manual names them ----
 
@@ -204,7 +210,7 @@ public final class Reefscape {
    * (5.2), on the center line: centered on the middle cage, which the text doesn't say.
    *
    * <p>Blue's half of the barge, with its cages and net, is the half to the blue drivers' left, so
-   * the middle cage is that far toward +y from mid field. That is where figure 5-4 draws blue's
+   * the middle cage is that far to their left from mid field. That is where figure 5-4 draws blue's
    * barge zone, and where maple-sim's arena scores blue's net ({@code ReefscapeBargeSimulation} at
    * 1b1e8ea). The manual's text doesn't say.
    */
@@ -212,7 +218,7 @@ public final class Reefscape {
       Zone.ours(
           "Barge zone",
           Polygon2d.rectangle(
-              new Pose2d(LENGTH / 2, WIDTH / 2 + CAGES.get(1), Rotation2d.ZERO),
+              FROM_BLUE.at(LAYOUT.length / 2, WIDTH / 2 + CAGES.get(1), Rotation2d.ZERO),
               46 * IN,
               146.5 * IN));
 
@@ -236,7 +242,7 @@ public final class Reefscape {
     // of 30°. With flats facing 0°, 60° and on round, the corners are midway between: at 30°,
     // 90° and on round.
     double centerToCorner = across / 2 / Math.cos(Math.PI / 6);
-    Translation2d center = new Translation2d(REEF_X, REEF_Y);
+    Translation2d center = FROM_BLUE.at(REEF_X, REEF_Y);
     List<Translation2d> corners = new ArrayList<>();
     for (int corner = 0; corner < 6; corner++) {
       Rotation2d toCorner = Rotation2d.fromDegrees(30 + 60 * corner);
@@ -249,15 +255,24 @@ public final class Reefscape {
    * What stands on blue's half: the reef, the coral stations, and the processor. The barge, across
    * the center line, is shared ({@link #barge}).
    */
-  static List<Element> elements() {
-    Polygon2d rightCorner = cutOff(Translation2d.ZERO, RIGHT_STATION_TAG, RIGHT_STATION_FACING);
-    Polygon2d leftCorner =
-        cutOff(new Translation2d(0, WIDTH), LEFT_STATION_TAG, LEFT_STATION_FACING);
+  static List<Element> elements(FromBlue from) {
+    Polygon2d rightCorner = station(from, 0, RIGHT_STATION_TAG, RIGHT_STATION_FACING);
+    Polygon2d leftCorner = station(from, WIDTH, LEFT_STATION_TAG, LEFT_STATION_FACING);
     return List.of(
-        reef(),
-        processor(),
+        reef(from),
+        processor(from),
         Element.standing("Right coral station", rightCorner, STATION_HEIGHT, STRUCTURE, 12),
         Element.standing("Left coral station", leftCorner, STATION_HEIGHT, STRUCTURE, 13));
+  }
+
+  /**
+   * The corner of the field a station takes, seen from above.
+   *
+   * @param guardrail the station's guardrail, across the field from the one to the drivers' right
+   */
+  private static Polygon2d station(
+      FromBlue from, double guardrail, Translation2d tag, Rotation2d facing) {
+    return cutOff(from.at(0, guardrail), from.at(tag), from.facing(facing));
   }
 
   /**
@@ -265,15 +280,16 @@ public final class Reefscape {
    * carrying its tag (16). Drawn as wide as the opening, since the manual gives no other width; the
    * opening is left open, and what's behind it, past the field's edge, isn't drawn.
    */
-  private static Element processor() {
+  private static Element processor(FromBlue from) {
     double nearSide = PROCESSOR_X - PROCESSOR_OPENING_WIDTH / 2;
     double farSide = PROCESSOR_X + PROCESSOR_OPENING_WIDTH / 2;
     double openingTop = PROCESSOR_OPENING_BOTTOM + PROCESSOR_OPENING_HEIGHT;
     return new Element(
         "Processor",
         List.of(
-            box(nearSide, farSide, PROCESSOR_FACE_Y, 0, 0, PROCESSOR_OPENING_BOTTOM, STRUCTURE),
-            box(nearSide, farSide, PROCESSOR_FACE_Y, 0, openingTop, PROCESSOR_TOP, STRUCTURE)),
+            from.box(
+                nearSide, farSide, PROCESSOR_FACE_Y, 0, 0, PROCESSOR_OPENING_BOTTOM, STRUCTURE),
+            from.box(nearSide, farSide, PROCESSOR_FACE_Y, 0, openingTop, PROCESSOR_TOP, STRUCTURE)),
         List.of(16));
   }
 
@@ -284,10 +300,10 @@ public final class Reefscape {
    * which no upright block can, so they aren't drawn. The trough's channel isn't cut out of the
    * base.
    */
-  private static Element reef() {
+  private static Element reef(FromBlue from) {
     List<Block> blocks = new ArrayList<>();
     blocks.add(Block.standing(hexagon(REEF_ACROSS), TROUGH_HEIGHT, STRUCTURE));
-    Translation2d center = new Translation2d(REEF_X, REEF_Y);
+    Translation2d center = from.at(REEF_X, REEF_Y);
     double pipeRadius = PIPE_DIAMETER / 2;
     double centerToFace = REEF_ACROSS / 2;
     // Where L3's branch leaves its pipe. The branch's highest point is the top edge of its end, a
@@ -320,28 +336,15 @@ public final class Reefscape {
    * drawn. Its legs, outside the guardrails, are off the field, and the cages hang deep, all six:
    * which way each hangs is each team's choice, and the model's field doesn't change after it's
    * built. The chains aren't drawn.
-   *
-   * @param length the field's, along which its middle is
-   * @param width the field's, across which it's centered
    */
-  private static Element barge(double length, double width) {
-    double x = length / 2;
-    double middle = width / 2;
+  private static Element barge() {
     List<Block> blocks = new ArrayList<>();
-    blocks.add(
-        box(
-            x - BARGE_DEPTH / 2,
-            x + BARGE_DEPTH / 2,
-            middle - BARGE_WIDTH / 2,
-            middle + BARGE_WIDTH / 2,
-            TRUSS_BOTTOM,
-            BARGE_TOP,
-            STRUCTURE));
-    Translation2d center = new Translation2d(x, middle);
-    blocks.add(post(center, Rotation2d.ZERO, PILLAR_SIZE, 0, TRUSS_BOTTOM, STRUCTURE));
+    Polygon2d fromAbove = Polygon2d.rectangle(Pose2d.ZERO, BARGE_DEPTH, BARGE_WIDTH);
+    blocks.add(new Block(fromAbove, TRUSS_BOTTOM, BARGE_TOP, STRUCTURE));
+    blocks.add(post(Translation2d.ZERO, Rotation2d.ZERO, PILLAR_SIZE, 0, TRUSS_BOTTOM, STRUCTURE));
     for (double side : List.of(-1.0, 1.0)) {
       for (double cage : CAGES) {
-        Translation2d under = new Translation2d(x, middle + side * cage);
+        Translation2d under = new Translation2d(0, side * cage);
         blocks.add(
             post(
                 under, Rotation2d.ZERO, CAGE_WIDTH, CAGE_BOTTOM, CAGE_BOTTOM + CAGE_HEIGHT, STEEL));
@@ -363,7 +366,7 @@ public final class Reefscape {
   private static Start onTheStartingLine(String name, double y) {
     return new Start(
         name,
-        new Pose2d(STARTING_LINE_X + TAPE_WIDTH, y, Rotation2d.ZERO),
+        FROM_BLUE.at(STARTING_LINE_X + TAPE_WIDTH, y, Rotation2d.ZERO),
         Start.Anchor.FRONT_BUMPER);
   }
 
@@ -395,12 +398,13 @@ public final class Reefscape {
    * tags as surveyed.
    */
   public static FieldModel field(TagLayout tags) {
+    FromBlue from = FromBlue.on(tags);
     return FieldModel.builder(tags, SYMMETRY)
         .starts(STARTS)
         .places(List.of(REEF))
         .zones(List.of(REEF_ZONE, BARGE_ZONE))
-        .elements(elements())
-        .shared(List.of(barge(tags.lengthMeters(), tags.widthMeters())))
+        .elements(elements(from))
+        .shared(List.of(barge()))
         .build();
   }
 }

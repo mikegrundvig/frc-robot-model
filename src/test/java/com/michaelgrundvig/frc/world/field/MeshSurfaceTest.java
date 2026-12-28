@@ -45,13 +45,13 @@ class MeshSurfaceTest {
     TriangleMesh slab = TestFields.tent().mesh();
 
     assertThat(new MeshSurface("Tent", slab, List.of()).crossings()).isEmpty();
-    assertThat(TestFields.tent().heightAt(xy(14.5, 1.5))).isCloseTo(0.2, within(1e-12));
+    assertThat(TestFields.tent().heightAt(xy(-6.5, 2.5))).isCloseTo(0.2, within(1e-12));
   }
 
   @Test
   void aMeshSurfaceNeedsGroundAndHonestCrossings() {
     TriangleMesh slab = TestFields.tent().mesh();
-    Crossing off = new Crossing("Off", xy(14.5, 1), xy(14.5, 4), Crossing.Kind.CREST);
+    Crossing off = new Crossing("Off", xy(-6.5, 3), xy(-6.5, 0), Crossing.Kind.CREST);
     TriangleMesh.Builder wall = TriangleMesh.builder();
     TriangleMesh walls =
         wall.triangle(wall.corner(0, 0, 0), wall.corner(1, 0, 0), wall.corner(1, 0, 1)).build();

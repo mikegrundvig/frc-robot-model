@@ -193,12 +193,12 @@ public final class FieldModel {
       byId.put(tag.id(), tag);
     }
     tags = Collections.unmodifiableMap(byId);
-    partners = new TagPartners(tags.values(), symmetry, length, width);
+    partners = new TagPartners(tags.values(), symmetry);
     starts = field.starts;
     places = field.places;
     zones = field.zones;
-    terrain = Terrain.onBothHalves(field.surfaces, symmetry, length, width);
-    outline = Polygon2d.rectangle(Translation2d.ZERO, new Translation2d(length, width));
+    terrain = Terrain.onBothHalves(field.surfaces, symmetry);
+    outline = Polygon2d.rectangle(Pose2d.ZERO, length, width);
     elements = Elements.onBothHalves(field.elements, field.shared, this);
     FieldChecks.require(this);
     ElementChecks.require(this, field.shared);
@@ -236,7 +236,7 @@ public final class FieldModel {
     return name;
   }
 
-  /** Meters, along x: from the blue alliance wall to the red. */
+  /** Meters, along x: from alliance wall to alliance wall. */
   public double length() {
     return length;
   }
@@ -363,8 +363,8 @@ public final class FieldModel {
 
   /**
    * The inside faces of the walls around the field, seen from above: the layout's rectangle,
-   * counterclockwise from the corner at the field's origin. A robot stays inside it, as it stays
-   * outside each element's {@link Element#footprint}.
+   * counterclockwise from the corner on the red drivers' right. A robot stays inside it, as it
+   * stays outside each element's {@link Element#footprint}.
    */
   public Polygon2d outline() {
     return outline;
@@ -377,18 +377,18 @@ public final class FieldModel {
   public Pose2d forAlliance(Alliance alliance, Pose2d blue) {
     return switch (alliance) {
       case BLUE -> blue;
-      case RED -> symmetry.apply(blue, length, width);
+      case RED -> symmetry.apply(blue);
     };
   }
 
   /**
    * A pose in 3D written for the blue alliance, for an alliance: its image under the field's
-   * symmetry for red ({@link Symmetry#apply(Pose3d, double, double)}).
+   * symmetry for red ({@link Symmetry#apply(Pose3d)}).
    */
   public Pose3d forAlliance(Alliance alliance, Pose3d blue) {
     return switch (alliance) {
       case BLUE -> blue;
-      case RED -> symmetry.apply(blue, length, width);
+      case RED -> symmetry.apply(blue);
     };
   }
 
@@ -396,7 +396,7 @@ public final class FieldModel {
   public Translation2d forAlliance(Alliance alliance, Translation2d blue) {
     return switch (alliance) {
       case BLUE -> blue;
-      case RED -> symmetry.apply(blue, length, width);
+      case RED -> symmetry.apply(blue);
     };
   }
 
@@ -404,19 +404,19 @@ public final class FieldModel {
   public Polygon2d forAlliance(Alliance alliance, Polygon2d blue) {
     return switch (alliance) {
       case BLUE -> blue;
-      case RED -> symmetry.apply(blue, length, width);
+      case RED -> symmetry.apply(blue);
     };
   }
 
   /**
-   * Which way is straight ahead for an alliance's drivers: +x for blue, -x for red. Always half a
+   * Which way is straight ahead for an alliance's drivers: -x for blue, +x for red. Always half a
    * turn apart, whatever the field's symmetry, because the driver stations face each other; so
    * field-relative driving turns the sticks by this, never by the symmetry.
    */
   public static Rotation2d driverForward(Alliance alliance) {
     return switch (alliance) {
-      case BLUE -> Rotation2d.ZERO;
-      case RED -> Rotation2d.PI;
+      case BLUE -> Rotation2d.PI;
+      case RED -> Rotation2d.ZERO;
     };
   }
 
@@ -459,10 +459,7 @@ public final class FieldModel {
 
   /** Whether a point is on the field, within the walls. */
   public boolean contains(Translation2d point) {
-    return point.getX() >= 0
-        && point.getX() <= length
-        && point.getY() >= 0
-        && point.getY() <= width;
+    return Math.abs(point.getX()) <= length / 2 && Math.abs(point.getY()) <= width / 2;
   }
 
   /**

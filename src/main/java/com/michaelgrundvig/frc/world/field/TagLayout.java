@@ -21,7 +21,7 @@ import org.wpilib.units.measure.Distance;
  *
  * @param name what it's called: the official layout's name (such as "2026 FRC Rebuilt Welded"), or
  *     a venue's
- * @param lengthMeters along x, from the blue alliance wall to the red
+ * @param lengthMeters along x, from alliance wall to alliance wall
  * @param widthMeters along y
  * @param family which AprilTag family the tags are printed from
  * @param tagSizeMeters the side of each tag's black square, more than 0 and less than 10 m

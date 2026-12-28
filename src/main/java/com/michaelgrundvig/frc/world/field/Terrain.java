@@ -28,17 +28,11 @@ public final class Terrain {
    *
    * @param blueSurfaces the raised ground on the blue alliance's half
    * @param symmetry how the red alliance's half relates to the blue alliance's
-   * @param fieldLength the field's length, along x, in meters
-   * @param fieldWidth the field's width, along y, in meters
    */
-  static Terrain onBothHalves(
-      List<? extends Surface> blueSurfaces,
-      Symmetry symmetry,
-      double fieldLength,
-      double fieldWidth) {
+  static Terrain onBothHalves(List<? extends Surface> blueSurfaces, Symmetry symmetry) {
     List<Surface> onBothHalves = new ArrayList<>();
     for (Surface surface : blueSurfaces) {
-      Surface image = symmetry.apply(surface, fieldLength, fieldWidth);
+      Surface image = symmetry.apply(surface);
       onBothHalves.add(withNameEnding(surface, " (blue)"));
       onBothHalves.add(withNameEnding(image, " (red)"));
     }

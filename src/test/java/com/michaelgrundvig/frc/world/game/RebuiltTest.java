@@ -18,7 +18,6 @@ import org.wpilib.fields.Fields;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.math.geometry.Translation3d;
 
 /**
  * The season's field model checked against WPILib's tag layouts. A wrong field model is wrong for
@@ -56,10 +55,10 @@ class RebuiltTest {
     Pose2d red = Rebuilt.TOWER.on(field, Alliance.RED);
     double halfLength = ConfigFixtures.body().bumperLength().in(Meters) / 2;
 
-    assertThat(blue.getX() - halfLength)
+    assertThat(outFromBlue(blue) - halfLength)
         .as("front bumper beyond the tower's face, 43.51 in from the wall")
         .isBetween(1.105, 1.2);
-    assertThat(blue.getRotation().getDegrees()).isCloseTo(180, within(1e-9));
+    assertThat(blue.getRotation().getDegrees()).as("toward blue's wall").isCloseTo(0, within(1e-9));
     assertThat(
             red.getTranslation()
                 .getDistance(field.forAlliance(Alliance.RED, blue).getTranslation()))
@@ -82,7 +81,7 @@ class RebuiltTest {
         assertThat(pose.getRotation()).isEqualTo(FieldModel.driverForward(alliance));
       }
       Pose2d blue = start.on(field, Alliance.BLUE, BUMPERS);
-      assertThat(blue.getX() + halfLength).isCloseTo(Rebuilt.STARTING_LINE_X, within(1e-9));
+      assertThat(outFromBlue(blue) + halfLength).isCloseTo(Rebuilt.STARTING_LINE_X, within(1e-9));
     }
   }
 
@@ -132,20 +131,23 @@ class RebuiltTest {
     }
   }
 
-  /** The ground's height on blue's half. */
-  private double height(double x, double y) {
-    return field.terrain().heightAt(new Translation2d(x, y));
+  /** The ground's height on blue's half, so far out from blue's wall and across from its right. */
+  private double height(double out, double across) {
+    return field.terrain().heightAt(onBlue(out, across));
   }
 
   /** The ground's height at the same spot on red's half: blue's turned half a turn. */
-  private double redHeight(double x, double y) {
-    return field.terrain().heightAt(red(new Translation3d(x, y, 0)).toTranslation2d());
+  private double redHeight(double out, double across) {
+    return field.terrain().heightAt(onBlue(out, across).unaryMinus());
   }
 
-  /** A point on blue's half, turned half a turn onto red's. */
-  private Translation3d red(Translation3d blue) {
-    return new Translation3d(
-        field.length() - blue.getX(), field.width() - blue.getY(), blue.getZ());
+  private Translation2d onBlue(double out, double across) {
+    return new FromBlue(field.length(), field.width()).at(out, across);
+  }
+
+  /** How far out from the blue alliance wall a place is, in meters. */
+  private double outFromBlue(Pose2d pose) {
+    return field.length() / 2 - pose.getX();
   }
 
   /** The middle of the box around some tags, on the floor. */

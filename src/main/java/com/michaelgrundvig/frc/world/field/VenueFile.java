@@ -19,7 +19,7 @@ import org.wpilib.units.measure.Time;
  *
  * <pre>{@code
  * {
- *   "format": 1,
+ *   "format": 2,
  *   "name": "Practice field, October",
  *   "kind": "practice",                       // practice, shop, event or official
  *   "base": "2026 FRC Rebuilt Welded",        // the official layout it was measured against
@@ -59,6 +59,9 @@ public final class VenueFile {
 
   /** The keys a station's settings may have: a type's, and the type they were kept for. */
   private static final Set<String> STATION_KEYS = Set.of("type", "exposureMs", "gain");
+
+  /** The format whose tags were in the field frame WPILib used until 2026. */
+  private static final int CORNER_ORIGIN_FORMAT = 1;
 
   /** Any JSON value, written as the file's text: indented, its objects in their own order. */
   private static final JsonType<Object> JSON_VALUE = Jsonb.instance().type(Object.class);
@@ -462,7 +465,12 @@ public final class VenueFile {
   /** The file has to say which format it is in, and it has to be the one this code reads. */
   private void checkFormat() {
     OptionalDouble format = reading.number(file, "format", "format");
-    if (format.isPresent() && format.getAsDouble() != Venue.FORMAT) {
+    if (format.isPresent() && format.getAsDouble() == CORNER_ORIGIN_FORMAT) {
+      reading.problem(
+          "format 1 measured its tags from the blue corner of the field, and this code reads format "
+              + Venue.FORMAT
+              + ", measured from the field's center: survey it again against the current layout");
+    } else if (format.isPresent() && format.getAsDouble() != Venue.FORMAT) {
       reading.problem(
           "format " + format.getAsDouble() + " (this code reads format " + Venue.FORMAT + ")");
     }

@@ -42,7 +42,7 @@ class MotorTest {
         Arguments.of(Motor.KRAKEN_X44, (IntFunction<DCMotor>) DCMotor::getKrakenX44),
         Arguments.of(Motor.FALCON_500, (IntFunction<DCMotor>) DCMotor::getFalcon500),
         Arguments.of(Motor.MINION, (IntFunction<DCMotor>) DCMotor::getMinion),
-        Arguments.of(Motor.NEO, (IntFunction<DCMotor>) DCMotor::getNEO),
+        Arguments.of(Motor.NEO, (IntFunction<DCMotor>) DCMotor::getNeo),
         Arguments.of(Motor.NEO_VORTEX, (IntFunction<DCMotor>) DCMotor::getNeoVortex),
         Arguments.of(Motor.NEO_550, (IntFunction<DCMotor>) DCMotor::getNeo550));
   }

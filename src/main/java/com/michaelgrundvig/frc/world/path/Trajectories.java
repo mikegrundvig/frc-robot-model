@@ -14,6 +14,7 @@ import org.wpilib.math.trajectory.HolonomicSample;
 import org.wpilib.math.trajectory.HolonomicTrajectory;
 import org.wpilib.math.trajectory.TrajectoryConfig;
 import org.wpilib.math.trajectory.TrapezoidProfile;
+import org.wpilib.math.trajectory.TrapezoidProfileSample;
 import org.wpilib.math.trajectory.constraint.CentripetalAccelerationConstraint;
 
 /**
@@ -86,9 +87,6 @@ public final class Trajectories {
       Rotation2d facing,
       Limits limits,
       double step) {
-    TrapezoidProfile alongLine = profile(limits.speed, limits.acceleration);
-    TrapezoidProfile turning = profile(limits.rate, limits.angularAcceleration);
-
     // Along the line, position is the distance gone from the start. The robot sets off at
     // whatever part of its velocity is already along the line, and arrives still.
     Translation2d toGoal = to.minus(start.getTranslation());
@@ -96,6 +94,11 @@ public final class Trajectories {
     double speedAlongLine = moving.vx * direction.getCos() + moving.vy * direction.getSin();
     TrapezoidProfile.State settingOff = new TrapezoidProfile.State(0, speedAlongLine);
     TrapezoidProfile.State arrived = new TrapezoidProfile.State(toGoal.getNorm(), 0);
+    TrapezoidProfile alongLine =
+        TrapezoidProfile.generate(
+            new TrapezoidProfile.Constraints(limits.speed, limits.acceleration),
+            settingOff,
+            arrived);
 
     // The heading is unwrapped: the goal is the start's heading plus the nearer way round to
     // the heading asked for, so the profile turns that way.
@@ -104,18 +107,17 @@ public final class Trajectories {
     TrapezoidProfile.State turningAtStart = new TrapezoidProfile.State(startHeading, moving.omega);
     TrapezoidProfile.State facingGoal =
         new TrapezoidProfile.State(startHeading + nearerWayRound, 0);
+    TrapezoidProfile turning =
+        TrapezoidProfile.generate(turningLimits(limits), turningAtStart, facingGoal);
 
     // The path lasts as long as the slower of the two takes.
-    double duration =
-        Math.max(
-            alongLine.timeLeftUntil(settingOff, arrived),
-            turning.timeLeftUntil(turningAtStart, facingGoal));
+    double duration = Math.max(alongLine.duration(), turning.duration());
     int steps = (int) Math.ceil(duration / step);
     List<PathPoint> points = new ArrayList<>();
     for (int index = 0; index <= steps; index++) {
       double time = index * step;
-      TrapezoidProfile.State onLine = alongLine.calculate(time, settingOff, arrived);
-      TrapezoidProfile.State heading = turning.calculate(time, turningAtStart, facingGoal);
+      TrapezoidProfileSample onLine = alongLine.sampleAt(time);
+      TrapezoidProfileSample heading = turning.sampleAt(time);
       Translation2d place =
           start.getTranslation().plus(new Translation2d(onLine.position, direction));
       Translation2d velocity = new Translation2d(onLine.velocity, direction);
@@ -129,9 +131,9 @@ public final class Trajectories {
     return new Plan(PathPoint.trajectory(points), new double[0]);
   }
 
-  /** A trapezoid profile that holds a speed and an acceleration to their limits. */
-  private static TrapezoidProfile profile(double topSpeed, double acceleration) {
-    return new TrapezoidProfile(new TrapezoidProfile.Constraints(topSpeed, acceleration));
+  /** What a turn's profile keeps to: the top turning rate, and how fast it is reached. */
+  private static TrapezoidProfile.Constraints turningLimits(Limits limits) {
+    return new TrapezoidProfile.Constraints(limits.rate, limits.angularAcceleration);
   }
 
   /**
@@ -158,16 +160,16 @@ public final class Trajectories {
     double[] passingTimes = passingTimes(path, places);
     double[] headings = unwrappedHeadings(start, keyframes);
 
-    TrapezoidProfile turning = profile(limits.rate, limits.angularAcceleration);
     double startHeading = start.getRotation().getRadians();
     HeadingAlongPath heading =
-        new HeadingAlongPath(turning, passingTimes, headings, startHeading, moving.omega);
+        new HeadingAlongPath(
+            turningLimits(limits), passingTimes, headings, startHeading, moving.omega);
 
     // The spline's own samples say where the robot is and how it moves. Its heading and turning
     // rate at each are the heading's own.
     List<PathPoint> points = new ArrayList<>();
     for (HolonomicSample sample : path) {
-      TrapezoidProfile.State facing = heading.at(sample.time);
+      TrapezoidProfileSample facing = heading.at(sample.time);
       points.add(
           new PathPoint(
               sample.time,
@@ -182,7 +184,7 @@ public final class Trajectories {
     double pathEnds = passingTimes[last];
     double facesTheLast = heading.whenItFacesTheLast();
     for (double time = pathEnds + step; time < facesTheLast + step; time += step) {
-      TrapezoidProfile.State facing = heading.at(time);
+      TrapezoidProfileSample facing = heading.at(time);
       points.add(
           new PathPoint(
               time,

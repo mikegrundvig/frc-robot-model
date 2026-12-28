@@ -56,30 +56,30 @@ class FieldModelTest {
     Pose3d blue3d = new Pose3d(1, 2, 1.5, new Rotation3d(0, 0.2, 0.5));
 
     assertThat(FIELD.forAlliance(BLUE, blue)).isEqualTo(blue);
-    assertPose(FIELD.forAlliance(RED, blue), 15, 6, 210);
-    assertThat(FIELD.forAlliance(RED, xy(1, 2))).isEqualTo(xy(15, 6));
+    assertPose(FIELD.forAlliance(RED, blue), -1, -2, 210);
+    assertThat(FIELD.forAlliance(RED, xy(1, 2))).isEqualTo(xy(-1, -2));
     assertThat(FIELD.forAlliance(BLUE, area)).isSameAs(area);
-    assertThat(FIELD.forAlliance(RED, area).contains(xy(15, 6))).isTrue();
+    assertThat(FIELD.forAlliance(RED, area).contains(xy(-1, -2))).isTrue();
     assertThat(FIELD.forAlliance(RED, area).contains(xy(1, 2))).isFalse();
     assertThat(FIELD.forAlliance(BLUE, blue3d)).isSameAs(blue3d);
-    assertThat(FIELD.forAlliance(RED, blue3d))
-        .isEqualTo(Symmetry.ROTATED.apply(blue3d, TestFields.LENGTH, TestFields.WIDTH));
+    assertThat(FIELD.forAlliance(RED, blue3d)).isEqualTo(Symmetry.ROTATED.apply(blue3d));
   }
 
   @Test
   void driversFaceEachOtherWhateverTheSymmetry() {
-    assertThat(FieldModel.driverForward(BLUE)).isEqualTo(Rotation2d.ZERO);
-    assertThat(FieldModel.driverForward(RED)).isEqualTo(Rotation2d.PI);
+    assertThat(FieldModel.driverForward(BLUE)).isEqualTo(Rotation2d.PI);
+    assertThat(FieldModel.driverForward(RED)).isEqualTo(Rotation2d.ZERO);
   }
 
   @ParameterizedTest(name = "inside: {2} for {0}, {1}")
   @CsvSource({
-    "8, 4, true",
     "0, 0, true",
-    "-0.1, 4, false",
-    "8, 8.1, false",
-    "16.1, 4, false",
-    "8, -1, false"
+    "8, 4, true",
+    "-8, -4, true",
+    "-8.1, 0, false",
+    "0, 4.1, false",
+    "8.1, 0, false",
+    "0, -5, false"
   })
   void theFieldIsWithinItsWalls(double x, double y, boolean inside) {
     assertThat(FIELD.contains(xy(x, y))).isEqualTo(inside);
@@ -96,12 +96,12 @@ class FieldModelTest {
    */
   @Test
   void aTagFacingAwayIsNotAPartnerHoweverClose() {
-    assertThat(withTag(TestFields.tag(15, 12.05, 4, 180)).tagFor(RED, 2)).isEqualTo(12);
+    assertThat(withTag(TestFields.tag(15, -4.05, 0, 0)).tagFor(RED, 2)).isEqualTo(12);
   }
 
   @Test
   void aTagWithoutAPartnerServesBlueButNotRed() {
-    FieldModel model = withTag(TestFields.tag(7, 6, 1, 90));
+    FieldModel model = withTag(TestFields.tag(7, 2, 3, -90));
 
     assertThat(model.tagFor(BLUE, 7)).isEqualTo(7);
     assertThatThrownBy(() -> model.tagFor(RED, 7)).hasMessageContaining("tag 7 has no partner");
@@ -117,7 +117,7 @@ class FieldModelTest {
   }
 
   static Stream<Arguments> refusals() {
-    Polygon2d offTheField = Polygon2d.rectangle(xy(-6, 4), xy(-5, 5));
+    Polygon2d offTheField = Polygon2d.rectangle(xy(9, 0), xy(10, 1));
     return Stream.of(
         refused(
             "a place at a tag the layout lacks",

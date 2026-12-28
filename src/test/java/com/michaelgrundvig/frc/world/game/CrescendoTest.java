@@ -100,8 +100,9 @@ class CrescendoTest {
     }
     // The far edge, along the black tape: the manual's 23 ft 8⅛ in, to within the tags' word.
     Translation2d corner = Crescendo.STARTING_ZONE.blueAreas().get(0).corner(1);
-    assertThat(corner.getX()).isCloseTo(Crescendo.STARTING_ZONE_DEPTH, within(1e-9));
-    double low = corner.getY();
+    assertThat(field.length() / 2 - corner.getX())
+        .isCloseTo(Crescendo.STARTING_ZONE_DEPTH, within(1e-9));
+    double low = field.width() / 2 - corner.getY();
     assertThat(low).as("from the guardrail up to the zone").isCloseTo(0.52, within(0.01));
     double length = field.width() - Crescendo.AMP_ZONE_WIDTH - low;
     assertThat(length).isCloseTo(Crescendo.STARTING_ZONE_LENGTH, within(0.03));

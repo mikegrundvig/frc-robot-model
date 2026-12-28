@@ -13,11 +13,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.wpilib.math.geometry.Pose2d;
 
 class PlacementTest {
-  private static final Start LEFT = Start.at("Left", pose(1, 6, 0));
-  private static final Start CENTER = Start.at("Center", pose(1, 4, 0));
+  private static final Start LEFT = Start.at("Left", pose(7, -2, 180));
+  private static final Start CENTER = Start.at("Center", pose(7, 0, 180));
 
   /** An auto's start needn't be one of the field's: the check reads the one it's given too. */
-  private static final Start WALL = Start.at("By the wall", pose(2, 7, 0));
+  private static final Start WALL = Start.at("By the wall", pose(6, -3, 180));
 
   private static final FieldModel FIELD =
       TestFields.model(List.of(LEFT, CENTER), List.of(), List.of());
@@ -33,17 +33,17 @@ class PlacementTest {
       delimiter = '|',
       textBlock =
           """
-          on the expected start        | RED  |  0.02 |  0    |  1 | Center      | READY          | Ready on Center: 2 cm, 1° off
-          on another start             | RED  |  0    | -2    |  0 | Center      | WRONG_START    | On Left, not the expected start
-          off every start              | RED  | -1    | -1.5  | 12 | Center      | NOT_ON_A_START | Not on a start: Center is 1.80 m and 12° away
+          on the expected start        | RED  | -0.02 |  0    |  1 | Center      | READY          | Ready on Center: 2 cm, 1° off
+          on another start             | RED  |  0    |  2    |  0 | Center      | WRONG_START    | On Left, not the expected start
+          off every start              | RED  |  1    |  1.5  | 12 | Center      | NOT_ON_A_START | Not on a start: Center is 1.80 m and 12° away
           turned too far               | RED  |  0    |  0    | 10 | Center      | NOT_ON_A_START | Not on a start: Center is 0.00 m and 10° away
-          nothing expected, on a start | RED  |  0    | -2    |  0 |             | READY          | Ready on Left: 0 cm, 0° off
-          nothing expected, off all    | RED  | -1    | -1.5  |  0 |             | NOT_ON_A_START | Not on a start: Left is 1.12 m and 0° away
+          nothing expected, on a start | RED  |  0    |  2    |  0 |             | READY          | Ready on Left: 0 cm, 0° off
+          nothing expected, off all    | RED  |  1    |  1.5  |  0 |             | NOT_ON_A_START | Not on a start: Left is 1.12 m and 0° away
           blue's starts are blue's     | BLUE |  0    |  0    |  0 | Center      | READY          | Ready on Center: 0 cm, 0° off
           the alliance is not known    |      |  0    |  0    |  0 | Center      | ALLIANCE_UNKNOWN | Alliance unknown
-          an own start, on it          | RED  | -1    | -3    |  0 | By the wall | READY          | Ready on By the wall: 0 cm, 0° off
+          an own start, on it          | RED  |  1    |  3    |  0 | By the wall | READY          | Ready on By the wall: 0 cm, 0° off
           an own start, on a field one | RED  |  0    |  0    |  0 | By the wall | WRONG_START    | On Center, not the expected start
-          an own start, away from it   | RED  | -1    | -1.5  |  0 | By the wall | NOT_ON_A_START | Not on a start: By the wall is 1.50 m and 0° away
+          an own start, away from it   | RED  |  1    |  1.5  |  0 | By the wall | NOT_ON_A_START | Not on a start: By the wall is 1.50 m and 0° away
           """)
   void aRobotIsReadyOnTheExpectedStartOrSaysWhatItIsOn(
       String label,
@@ -54,7 +54,7 @@ class PlacementTest {
       @Nullable String expected,
       Placement.Status status,
       String described) {
-    Pose2d from = alliance == Alliance.BLUE ? pose(1, 4, 0) : pose(15, 4, 180);
+    Pose2d from = alliance == Alliance.BLUE ? pose(7, 0, 180) : pose(-7, 0, 0);
     Pose2d robot =
         pose(from.getX() + dx, from.getY() + dy, from.getRotation().getDegrees() + degrees);
 
@@ -79,7 +79,7 @@ class PlacementTest {
             TestFields.FIELD,
             TestFields.BUMPERS,
             Optional.of(Alliance.RED),
-            pose(15, 4, 180),
+            pose(-7, 0, 0),
             null,
             0.1,
             5);

@@ -48,7 +48,7 @@ final class Elements {
   /** A block's image under the field's symmetry: its outline turned, at the same heights. */
   static Block onTheOtherHalf(Block block, FieldModel field) {
     return new Block(
-        field.symmetry().apply(block.outline(), field.length(), field.width()),
+        field.symmetry().apply(block.outline()),
         block.bottomMeters(),
         block.topMeters(),
         block.material());

@@ -13,7 +13,7 @@ import org.wpilib.math.geometry.Rotation2d;
 /** A start stands a robot on it by its bumpers: 0.9 m long and 0.8 m wide here. */
 class StartTest {
   /**
-   * A start on the spot (2, 3), its robot facing the given way, with each point of the bumpers on
+   * A start on the spot (6, 1), its robot facing the given way, with each point of the bumpers on
    * the spot: the robot's center is half a length and half a width away, in the robot's own axes.
    * Red's is blue's turned half a turn about the field's center (16 m by 8 m).
    */
@@ -22,18 +22,18 @@ class StartTest {
       delimiter = '|',
       textBlock =
           """
-          CENTER             |  0 | BLUE |  2     |  3     |   0
-          FRONT_BUMPER       |  0 | BLUE |  1.55  |  3     |   0
-          BACK_BUMPER        |  0 | BLUE |  2.45  |  3     |   0
-          LEFT_BUMPER        |  0 | BLUE |  2     |  2.6   |   0
-          RIGHT_BUMPER       |  0 | BLUE |  2     |  3.4   |   0
-          FRONT_LEFT_CORNER  |  0 | BLUE |  1.55  |  2.6   |   0
-          FRONT_RIGHT_CORNER |  0 | BLUE |  1.55  |  3.4   |   0
-          BACK_LEFT_CORNER   |  0 | BLUE |  2.45  |  2.6   |   0
-          BACK_RIGHT_CORNER  |  0 | BLUE |  2.45  |  3.4   |   0
-          FRONT_BUMPER       | 90 | BLUE |  2     |  2.55  |  90
-          BACK_LEFT_CORNER   | 90 | BLUE |  2.4   |  3.45  |  90
-          FRONT_BUMPER       |  0 | RED  | 14.45  |  5     | 180
+          CENTER             |  0 | BLUE |  6     |  1     |   0
+          FRONT_BUMPER       |  0 | BLUE |  5.55  |  1     |   0
+          BACK_BUMPER        |  0 | BLUE |  6.45  |  1     |   0
+          LEFT_BUMPER        |  0 | BLUE |  6     |  0.6   |   0
+          RIGHT_BUMPER       |  0 | BLUE |  6     |  1.4   |   0
+          FRONT_LEFT_CORNER  |  0 | BLUE |  5.55  |  0.6   |   0
+          FRONT_RIGHT_CORNER |  0 | BLUE |  5.55  |  1.4   |   0
+          BACK_LEFT_CORNER   |  0 | BLUE |  6.45  |  0.6   |   0
+          BACK_RIGHT_CORNER  |  0 | BLUE |  6.45  |  1.4   |   0
+          FRONT_BUMPER       | 90 | BLUE |  6     |  0.55  |  90
+          BACK_LEFT_CORNER   | 90 | BLUE |  6.4   |  1.45  |  90
+          FRONT_BUMPER       |  0 | RED  | -5.55  | -1     | 180
           """)
   void aRobotStandsWithItsAnchorOnTheSpot(
       Start.Anchor anchor,
@@ -42,7 +42,7 @@ class StartTest {
       double x,
       double y,
       double degrees) {
-    Start start = new Start("Start", pose(2, 3, facingDegrees), anchor);
+    Start start = new Start("Start", pose(6, 1, facingDegrees), anchor);
 
     Pose2d robot = start.on(TestFields.FIELD, alliance, TestFields.BUMPERS);
 

@@ -13,19 +13,6 @@ final class FieldShapes {
   private FieldShapes() {}
 
   /**
-   * A box between two corners, its sides along the field's axes.
-   *
-   * @param x0 one side along the field, and {@code x1} the other
-   * @param y0 one side across the field, and {@code y1} the other
-   * @param bottom its underside above the floor, and {@code top} its top
-   */
-  static Block box(
-      double x0, double x1, double y0, double y1, double bottom, double top, Material material) {
-    Polygon2d outline = Polygon2d.rectangle(new Translation2d(x0, y0), new Translation2d(x1, y1));
-    return new Block(outline, bottom, top, material);
-  }
-
-  /**
    * A square post, centered on a point and turned to a heading.
    *
    * @param size across each of its sides
